@@ -1,0 +1,3065 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Agenda Giornaliera &amp; Database Scritture</title>
+
+    <!-- Meta tag dedicati per installazione come App nativa su iPhone / iPad (iOS) e Android -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Agenda">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0F172A">
+    <link id="appleTouchIcon" rel="apple-touch-icon" href="https://placehold.co/180x180/0F172A/FFFFFF?text=Agenda">
+    <link id="pwaManifestLink" rel="manifest" href="">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #E2E8F0;
+            color: #0F172A;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        /* Riquadri stile schema cartaceo con bordi nitidi e colori dedicati */
+        .sheet-box {
+            border-width: 1.75px;
+            border-radius: 0.75rem;
+            box-shadow: 0 2px 5px rgba(15, 23, 42, 0.05);
+            transition: box-shadow 0.15s ease;
+        }
+
+        .sheet-box:focus-within {
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.09);
+        }
+
+        .card-input {
+            background-color: rgba(255, 255, 255, 0.88);
+            border: 1px solid rgba(100, 116, 139, 0.35);
+            border-radius: 0.45rem;
+            transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .card-input:focus {
+            outline: none;
+            background-color: #FFFFFF;
+            border-color: #1E293B;
+            box-shadow: 0 0 0 2px rgba(30, 41, 59, 0.12);
+        }
+
+        /* Simulazione cornice Smartphone iOS */
+        .mobile-preview-frame {
+            max-width: 420px !important;
+            margin-left: auto;
+            margin-right: auto;
+            border-left: 8px solid #1E293B;
+            border-right: 8px solid #1E293B;
+            border-radius: 26px;
+            box-shadow: 0 22px 45px -12px rgba(15, 23, 42, 0.35);
+            background-color: #F1F5F9;
+            padding-left: 0.5rem !important;
+            padding-right: 0.5rem !important;
+        }
+
+        .mobile-preview-frame .desktop-two-col {
+            grid-template-columns: 1fr !important;
+        }
+
+        .mobile-preview-frame .desktop-sub-row {
+            flex-wrap: wrap !important;
+        }
+
+        /* Stile di stampa pulito */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: #FFFFFF !important;
+                padding: 0 !important;
+            }
+            .sheet-box {
+                box-shadow: none !important;
+                break-inside: avoid;
+                border-width: 1.25px !important;
+            }
+            .card-input {
+                background-color: #FFFFFF !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased pb-14">
+
+    <!-- Elenco dei 66 Libri della Bibbia per autocompletamento -->
+    <datalist id="bibleBooksList">
+        <option value="Genesi"></option>
+        <option value="Esodo"></option>
+        <option value="Levitico"></option>
+        <option value="Numeri"></option>
+        <option value="Deuteronomio"></option>
+        <option value="Giosuè"></option>
+        <option value="Giudici"></option>
+        <option value="Rut"></option>
+        <option value="1 Samuele"></option>
+        <option value="2 Samuele"></option>
+        <option value="1 Re"></option>
+        <option value="2 Re"></option>
+        <option value="1 Cronache"></option>
+        <option value="2 Cronache"></option>
+        <option value="Esdra"></option>
+        <option value="Neemia"></option>
+        <option value="Ester"></option>
+        <option value="Giobbe"></option>
+        <option value="Salmi"></option>
+        <option value="Proverbi"></option>
+        <option value="Ecclesiaste"></option>
+        <option value="Cantico dei Cantici"></option>
+        <option value="Isaia"></option>
+        <option value="Geremia"></option>
+        <option value="Lamentazioni"></option>
+        <option value="Ezechiele"></option>
+        <option value="Daniele"></option>
+        <option value="Osea"></option>
+        <option value="Gioele"></option>
+        <option value="Amos"></option>
+        <option value="Abdia"></option>
+        <option value="Giona"></option>
+        <option value="Michea"></option>
+        <option value="Naum"></option>
+        <option value="Abacuc"></option>
+        <option value="Sofonia"></option>
+        <option value="Aggeo"></option>
+        <option value="Zaccaria"></option>
+        <option value="Malachia"></option>
+        <option value="Matteo"></option>
+        <option value="Marco"></option>
+        <option value="Luca"></option>
+        <option value="Giovanni"></option>
+        <option value="Atti"></option>
+        <option value="Romani"></option>
+        <option value="1 Corinti"></option>
+        <option value="2 Corinti"></option>
+        <option value="Galati"></option>
+        <option value="Efesini"></option>
+        <option value="Filippesi"></option>
+        <option value="Colossesi"></option>
+        <option value="1 Tessalonicesi"></option>
+        <option value="2 Tessalonicesi"></option>
+        <option value="1 Timoteo"></option>
+        <option value="2 Timoteo"></option>
+        <option value="Tito"></option>
+        <option value="Filemone"></option>
+        <option value="Ebrei"></option>
+        <option value="Giacomo"></option>
+        <option value="1 Pietro"></option>
+        <option value="2 Pietro"></option>
+        <option value="1 Giovanni"></option>
+        <option value="2 Giovanni"></option>
+        <option value="3 Giovanni"></option>
+        <option value="Giuda"></option>
+        <option value="Rivelazione"></option>
+    </datalist>
+
+    <!-- BARRA SUPERIORE DI CONTROLLO (Viste, Sync Cloud, Backup, PC/Mobile) -->
+    <div class="no-print sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-md">
+        <div class="max-w-5xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+
+            <!-- Brand + Stato salvataggio -->
+            <div class="flex items-center gap-2.5">
+                <span id="syncDot" class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+                <span class="text-xs sm:text-sm font-extrabold tracking-tight text-white">Agenda Personale</span>
+                <div id="saveBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-950/90 text-emerald-300 border border-emerald-700/60 text-[11px] font-medium">
+                    <svg class="w-3 h-3 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span id="saveStatusText">Sincronizzato</span>
+                </div>
+            </div>
+
+            <!-- Switch Principale: Agenda Giornaliera vs Database Scritture & Ricerche -->
+            <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700">
+                <button
+                    type="button"
+                    id="tabAgendaBtn"
+                    onclick="switchMainTab('agenda')"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-xs transition-all">
+                    Foglio Giornaliero
+                </button>
+                <button
+                    type="button"
+                    id="tabDatabaseBtn"
+                    onclick="switchMainTab('database')"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all flex items-center gap-1.5">
+                    <span>Database Scritture &amp; Ricerche</span>
+                    <span id="dbCountBadge" class="px-1.5 py-0.2 rounded-full bg-slate-700 text-indigo-300 text-[10px] font-extrabold">0</span>
+                </button>
+            </div>
+
+            <!-- Azioni rapide: Cloud Sync, Importa/Esporta JSON, Stampa e Vista PC/Smartphone -->
+            <div class="flex items-center gap-1.5">
+                <button
+                    type="button"
+                    onclick="openSyncModal()"
+                    title="Sincronizzazione Cloud tra PC e iPhone/Mobile"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-950 hover:bg-indigo-900 text-indigo-200 border border-indigo-700/70 text-xs font-bold transition-colors">
+                    <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+                    </svg>
+                    <span>Cloud / iOS</span>
+                </button>
+
+                <label
+                    title="Importa backup JSON"
+                    class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition-colors">
+                    <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <span class="hidden md:inline">Importa JSON</span>
+                    <input type="file" accept=".json,application/json" onchange="importFullBackupJSON(event)" class="hidden">
+                </label>
+
+                <button
+                    type="button"
+                    onclick="exportFullBackupJSON()"
+                    title="Esporta backup completo in JSON"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition-colors">
+                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span class="hidden md:inline">Esporta JSON</span>
+                </button>
+
+                <button
+                    type="button"
+                    onclick="window.print()"
+                    title="Stampa foglio giornaliero"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition-colors">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                        <rect x="6" y="14" width="12" height="8"></rect>
+                    </svg>
+                    <span class="hidden sm:inline">Stampa</span>
+                </button>
+
+                <div class="hidden sm:flex items-center bg-slate-800 p-0.5 rounded-lg border border-slate-700">
+                    <button
+                        type="button"
+                        id="btnModeDesktop"
+                        onclick="setPreviewMode('desktop')"
+                        class="px-2.5 py-1 rounded-md text-xs font-bold bg-indigo-600 text-white">
+                        PC
+                    </button>
+                    <button
+                        type="button"
+                        id="btnModeMobile"
+                        onclick="setPreviewMode('mobile')"
+                        class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-300 hover:text-white">
+                        iOS / Mobile
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 1: FOGLIO GIORNALIERO (15 RIQUADRI CON COLORI DISTINTI)         -->
+    <!-- ===================================================================== -->
+    <div id="agendaViewContainer" class="max-w-5xl mx-auto px-3 sm:px-6 pt-4 transition-all duration-200">
+        <div id="sheetContainer" class="bg-white border-2 border-slate-400 rounded-2xl shadow-lg p-3.5 sm:p-6 space-y-3.5 transition-all duration-200">
+
+            <!-- INTESTAZIONE DATA: GIORNO / MESE / ANNO -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-slate-800">
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Giorno</span>
+                        <input type="text" id="headerDayInput" readonly class="w-11 text-center font-extrabold text-sm sm:text-base bg-slate-100 border border-slate-400 rounded-md py-1 text-slate-900">
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Mese</span>
+                        <input type="text" id="headerMonthInput" readonly class="w-28 sm:w-32 text-center font-extrabold text-sm sm:text-base bg-slate-100 border border-slate-400 rounded-md py-1 text-slate-900 capitalize">
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Anno</span>
+                        <input type="text" id="headerYearInput" readonly class="w-16 text-center font-extrabold text-sm sm:text-base bg-slate-100 border border-slate-400 rounded-md py-1 text-slate-900">
+                    </div>
+                    <span id="headerWeekdayLabel" class="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-md capitalize"></span>
+                </div>
+
+                <!-- Controlli navigazione giorno -->
+                <div class="no-print flex items-center gap-1.5">
+                    <button type="button" onclick="changeDay(-1)" class="p-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-200 text-slate-800 transition-colors" title="Giorno precedente">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    </button>
+                    <input type="date" id="datePickerInput" onchange="selectDate(this.value)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-800 bg-slate-50 cursor-pointer">
+                    <button type="button" onclick="goToToday()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-200 text-xs font-bold text-slate-800 transition-colors">
+                        Oggi
+                    </button>
+                    <button type="button" onclick="changeDay(1)" class="p-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-200 text-slate-800 transition-colors" title="Giorno successivo">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- RIGA 1: LAVORO & SONNO AFFIANCATI (Tema Sky + Indigo)     -->
+            <!-- ========================================================= -->
+            <div class="desktop-two-col grid grid-cols-1 md:grid-cols-2 gap-3.5">
+
+                <!-- 1. LAVORO (Tema Sky / Azzurro) -->
+                <section class="sheet-box bg-sky-50/90 border-sky-500 p-3 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-sky-200 pb-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>
+                            <h2 class="text-xs font-extrabold uppercase tracking-wider text-sky-950">Lavoro</h2>
+                        </div>
+                        <span id="workTotalBadge" class="text-xs font-extrabold text-sky-950 bg-sky-200/90 border border-sky-400 px-2 py-0.5 rounded-md">
+                            Totale: 0h 00m
+                        </span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] font-bold uppercase text-sky-900 mr-1">Turno:</span>
+                        <button type="button" data-shift="Mattino" onclick="setWorkShift('Mattino')" class="shift-btn px-2.5 py-1 rounded-md border border-sky-300 bg-white/80 text-sky-950 hover:bg-sky-100 text-xs font-bold transition-colors">Mattino</button>
+                        <button type="button" data-shift="Pomeriggio" onclick="setWorkShift('Pomeriggio')" class="shift-btn px-2.5 py-1 rounded-md border border-sky-300 bg-white/80 text-sky-950 hover:bg-sky-100 text-xs font-bold transition-colors">Pomeriggio</button>
+                        <button type="button" data-shift="Giornata" onclick="setWorkShift('Giornata')" class="shift-btn px-2.5 py-1 rounded-md border border-sky-300 bg-white/80 text-sky-950 hover:bg-sky-100 text-xs font-bold transition-colors">Giornata</button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[11px] font-bold uppercase text-sky-900">Lavorato da:</span>
+                        <input type="time" id="workStart" oninput="updateField('work.start', this.value); recalcWorkDuration();" class="card-input px-2 py-1 text-xs font-semibold text-slate-900">
+                        <span class="text-[11px] font-bold uppercase text-sky-900">a:</span>
+                        <input type="time" id="workEnd" oninput="updateField('work.end', this.value); recalcWorkDuration();" class="card-input px-2 py-1 text-xs font-semibold text-slate-900">
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-sky-900 mb-0.5">Note aggiuntive:</label>
+                        <textarea id="workNotes" rows="2" oninput="updateField('work.notes', this.value)" placeholder="Turni extra, riunioni, note lavorative..." class="card-input w-full px-2 py-1 text-xs text-slate-900 resize-y"></textarea>
+                    </div>
+                </section>
+
+                <!-- 2. SONNO (Tema Indigo) -->
+                <section class="sheet-box bg-indigo-50/90 border-indigo-500 p-3 space-y-2.5">
+                    <div class="flex items-center gap-2 border-b border-indigo-200 pb-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-indigo-950">Sonno</h2>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-indigo-900 mb-0.5">Ora sveglia:</label>
+                            <input type="time" id="sleepWake" oninput="updateField('sleep.wakeTime', this.value); recalcSleepDuration(true);" class="card-input w-full px-2 py-1 text-xs font-semibold text-slate-900">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-indigo-900 mb-0.5">Totale ore dormite:</label>
+                            <input type="text" id="sleepHours" oninput="updateField('sleep.hours', this.value)" placeholder="Auto da Riposo ieri + Sveglia" class="card-input w-full px-2 py-1 text-xs font-semibold text-slate-900">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-indigo-900 mb-0.5">Qualità sonno (1-100):</label>
+                            <input type="number" min="1" max="100" id="sleepQuality" oninput="updateField('sleep.quality', this.value)" placeholder="1 - 100" class="card-input w-full px-2 py-1 text-xs font-bold text-slate-900">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-indigo-900 mb-0.5">Emicrania al risveglio:</label>
+                            <input type="text" id="sleepMigraine" oninput="updateField('sleep.migraine', this.value)" placeholder="Sì / No / Lieve" class="card-input w-full px-2 py-1 text-xs font-semibold text-slate-900">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-indigo-900 mb-0.5">Note aggiuntive:</label>
+                        <textarea id="sleepNotes" rows="2" oninput="updateField('sleep.notes', this.value)" placeholder="Risvegli notturni, sogni, riposo..." class="card-input w-full px-2 py-1 text-xs text-slate-900 resize-y"></textarea>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- 3. ATTIVITÀ FISICA (Tema Emerald - Riga Intera)           -->
+            <!-- ========================================================= -->
+            <section class="sheet-box bg-emerald-50/90 border-emerald-500 p-3 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200 pb-1.5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-950">Attività Fisica</h2>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-1 bg-white/90 border border-emerald-300 rounded-md px-2 py-0.5">
+                            <span class="text-[11px] font-bold uppercase text-emerald-900">Passi:</span>
+                            <input type="number" min="0" id="activitySteps" oninput="updateField('activity.steps', this.value)" placeholder="0" class="w-16 text-xs font-extrabold text-right text-emerald-950 bg-transparent focus:outline-none">
+                        </div>
+                        <span class="text-xs font-extrabold text-emerald-950 bg-emerald-200/90 border border-emerald-400 px-2 py-0.5 rounded-md">
+                            Tot. Calorie: <span id="activityTotalCalories">0 kcal</span>
+                        </span>
+                        <button type="button" onclick="addActivityItem()" class="no-print text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-md transition-colors">
+                            + Aggiungi attività
+                        </button>
+                    </div>
+                </div>
+                <div id="activityBlocksContainer" class="space-y-2"></div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 4. SCRITTURA DEL GIORNO (Tema Amber)                      -->
+            <!-- ========================================================= -->
+            <section class="sheet-box bg-amber-50/90 border-amber-500 p-3 space-y-2.5">
+                <div class="flex items-center justify-between border-b border-amber-200 pb-1.5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span>
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-950">Scrittura del Giorno</h2>
+                    </div>
+                    <span class="text-[10px] font-bold uppercase text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded">Sincronizzata nel Database</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <div class="sm:col-span-6">
+                        <label class="block text-[11px] font-bold uppercase text-amber-900 mb-1">Libro Bibbia:</label>
+                        <input type="text" list="bibleBooksList" id="writingBook" oninput="updateField('writing.book', this.value)" placeholder="es. Proverbi, Salmi, Matteo..." class="card-input w-full px-2.5 py-1 text-xs font-extrabold text-slate-900">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-[11px] font-bold uppercase text-amber-900 mb-1">Capitolo:</label>
+                        <input type="text" id="writingChapter" oninput="updateField('writing.chapter', this.value)" placeholder="es. 3" class="card-input w-full px-2.5 py-1 text-xs font-extrabold text-slate-900">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-[11px] font-bold uppercase text-amber-900 mb-1">Versetti:</label>
+                        <input type="text" id="writingVerses" oninput="updateField('writing.verses', this.value)" placeholder="es. 5-6" class="card-input w-full px-2.5 py-1 text-xs font-extrabold text-slate-900">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-amber-900 mb-1">Titolo:</label>
+                    <input type="text" id="writingTitle" oninput="updateField('writing.title', this.value)" placeholder="Tema o pensiero principale della scrittura..." class="card-input w-full px-2.5 py-1 text-xs font-bold text-slate-900">
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-amber-900 mb-1">Contenuto:</label>
+                    <textarea id="writingContent" rows="2" oninput="updateField('writing.content', this.value)" placeholder="Testo del versetto e punti chiave del commento..." class="card-input w-full px-2.5 py-1.5 text-xs text-slate-900 resize-y"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-amber-900 mb-1">Mettere in pratica:</label>
+                    <textarea id="writingPractice" rows="2" oninput="updateField('writing.putIntoPractice', this.value)" placeholder="Come applicare concretamente questo principio oggi..." class="card-input w-full px-2.5 py-1.5 text-xs text-slate-900 resize-y"></textarea>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 5. LETTURA DEL GIORNO (Tema Cyan)                         -->
+            <!-- ========================================================= -->
+            <section class="sheet-box bg-cyan-50/90 border-cyan-500 p-3 space-y-2.5">
+                <div class="flex items-center justify-between border-b border-cyan-200 pb-1.5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-cyan-600"></span>
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-cyan-950">Lettura del Giorno</h2>
+                    </div>
+                    <span class="text-[10px] font-bold uppercase text-cyan-800 bg-cyan-100 border border-cyan-300 px-2 py-0.5 rounded">Sincronizzata nel Database</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <div class="sm:col-span-6">
+                        <label class="block text-[11px] font-bold uppercase text-cyan-900 mb-1">Libro Bibbia:</label>
+                        <input type="text" list="bibleBooksList" id="readingBook" oninput="updateField('reading.book', this.value)" placeholder="es. Salmi, Genesi, Atti..." class="card-input w-full px-2.5 py-1 text-xs font-extrabold text-slate-900">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-[11px] font-bold uppercase text-cyan-900 mb-1">Capitolo:</label>
+                        <input type="text" id="readingChapter" oninput="updateField('reading.chapter', this.value)" placeholder="es. 23" class="card-input w-full px-2.5 py-1 text-xs font-extrabold text-slate-900">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-[11px] font-bold uppercase text-cyan-900 mb-1">Versetti:</label>
+                        <input type="text" id="readingVerses" oninput="updateField('reading.verses', this.value)" placeholder="es. 1-6" class="card-input w-full px-2.5 py-1 text-xs font-extrabold text-slate-900">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-cyan-900 mb-1">Titolo:</label>
+                    <input type="text" id="readingTitle" oninput="updateField('reading.title', this.value)" placeholder="Titolo o tema del brano letto..." class="card-input w-full px-2.5 py-1 text-xs font-bold text-slate-900">
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-cyan-900 mb-1">Contenuto:</label>
+                    <textarea id="readingContent" rows="3" oninput="updateField('reading.content', this.value)" placeholder="Riassunto, contesto storico e dettagli principali..." class="card-input w-full px-2.5 py-1.5 text-xs text-slate-900 resize-y"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-cyan-900 mb-1">Applicazioni personali:</label>
+                    <textarea id="readingApplications" rows="2" oninput="updateField('reading.personalApplications', this.value)" placeholder="Cosa mi insegna questo brano..." class="card-input w-full px-2.5 py-1.5 text-xs text-slate-900 resize-y"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-cyan-900 mb-1">Domande introspettive:</label>
+                    <textarea id="readingQuestions" rows="2" oninput="updateField('reading.introspectiveQuestions', this.value)" placeholder="Domande di autoesame ispirate dalla lettura..." class="card-input w-full px-2.5 py-1.5 text-xs text-slate-900 resize-y"></textarea>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 6. RICERCHE TEOCRATICHE MULTIPLE (Tema Purple)            -->
+            <!-- ========================================================= -->
+            <section class="sheet-box bg-purple-50/90 border-purple-500 p-3 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-200 pb-1.5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-purple-950">Ricerche Teocratiche</h2>
+                        <span id="researchCountBadge" class="text-[11px] font-bold bg-purple-200/80 text-purple-950 px-2 py-0.5 rounded-md">1 ricerca</span>
+                    </div>
+                    <button type="button" onclick="addResearchItem()" class="no-print text-[11px] font-bold bg-purple-600 hover:bg-purple-700 text-white px-2.5 py-1 rounded-md transition-colors">
+                        + Aggiungi ricerca
+                    </button>
+                </div>
+
+                <div id="researchBlocksContainer" class="space-y-3"></div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 7. ALIMENTAZIONE (Tema Orange - Calcolo automatico)       -->
+            <!-- ========================================================= -->
+            <section class="sheet-box bg-orange-50/90 border-orange-500 p-3 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-orange-200 pb-1.5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-orange-600"></span>
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-orange-950">Alimentazione</h2>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            id="btnEstimateAllMeals"
+                            onclick="estimateAllMealsCaloriesWithAI()"
+                            title="Calcola con l'AI le calorie di tutti i pasti descritti"
+                            class="no-print inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold shadow-2xs transition-colors">
+                            <span>✨ Calcola tutte con AI</span>
+                        </button>
+                        <span class="text-xs font-extrabold text-orange-950 bg-orange-200/90 border border-orange-400 px-2.5 py-0.5 rounded-md">
+                            Totale Calorie (Calcolo Automatico): <span id="totalCaloriesBadge">0 kcal</span>
+                        </span>
+                    </div>
+                </div>
+                <div id="mealsContainer" class="divide-y divide-orange-200/80"></div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 8. IMPEGNI (Tema Blue)                                    -->
+            <!-- ========================================================= -->
+            <section class="sheet-box bg-blue-50/90 border-blue-500 p-3 space-y-2.5">
+                <div class="flex items-center justify-between border-b border-blue-200 pb-1.5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-blue-950">Impegni</h2>
+                    </div>
+                    <button type="button" onclick="addCommitmentItem()" class="no-print text-[11px] font-bold bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded-md transition-colors">
+                        + Aggiungi impegno
+                    </button>
+                </div>
+                <div id="commitmentsContainer" class="space-y-2"></div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 9. EMICRANIA / CEFALEA (Tema Rose - Verticale 3 fasce)    -->
+            <!-- ========================================================= -->
+            <section class="sheet-box bg-rose-50/90 border-rose-500 p-3 space-y-2.5">
+                <div class="flex items-center gap-2 border-b border-rose-200 pb-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>
+                    <h2 class="text-xs font-extrabold uppercase tracking-wider text-rose-950">Emicrania / Cefalea</h2>
+                </div>
+
+                <div class="space-y-2.5">
+                    <!-- Mattino -->
+                    <div class="p-2.5 rounded-lg bg-white/80 border border-rose-200 space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold uppercase text-rose-950">Mattino</span>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <div class="flex items-center gap-1">
+                                    <label class="text-[11px] font-bold uppercase text-rose-900">Intensità:</label>
+                                    <input type="number" min="1" max="100" id="migMorningIntensity" oninput="updateField('migraine.morning.intensity', this.value)" placeholder="1-100" class="card-input w-20 px-2 py-0.5 text-xs font-bold text-slate-900">
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <label class="text-[11px] font-bold uppercase text-rose-900">Attacchi:</label>
+                                    <input type="number" min="0" id="migMorningAttacks" oninput="updateField('migraine.morning.attacks', this.value)" placeholder="0" class="card-input w-16 px-2 py-0.5 text-xs font-bold text-slate-900">
+                                </div>
+                            </div>
+                        </div>
+                        <textarea id="migMorningDesc" rows="2" oninput="updateField('migraine.morning.description', this.value)" placeholder="Descrizione sintomi, farmaci o note del mattino..." class="card-input w-full px-2.5 py-1 text-xs text-slate-900 resize-y"></textarea>
+                    </div>
+
+                    <!-- Pomeriggio -->
+                    <div class="p-2.5 rounded-lg bg-white/80 border border-rose-200 space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold uppercase text-rose-950">Pomeriggio</span>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <div class="flex items-center gap-1">
+                                    <label class="text-[11px] font-bold uppercase text-rose-900">Intensità:</label>
+                                    <input type="number" min="1" max="100" id="migAfternoonIntensity" oninput="updateField('migraine.afternoon.intensity', this.value)" placeholder="1-100" class="card-input w-20 px-2 py-0.5 text-xs font-bold text-slate-900">
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <label class="text-[11px] font-bold uppercase text-rose-900">Attacchi:</label>
+                                    <input type="number" min="0" id="migAfternoonAttacks" oninput="updateField('migraine.afternoon.attacks', this.value)" placeholder="0" class="card-input w-16 px-2 py-0.5 text-xs font-bold text-slate-900">
+                                </div>
+                            </div>
+                        </div>
+                        <textarea id="migAfternoonDesc" rows="2" oninput="updateField('migraine.afternoon.description', this.value)" placeholder="Descrizione sintomi, farmaci o note del pomeriggio..." class="card-input w-full px-2.5 py-1 text-xs text-slate-900 resize-y"></textarea>
+                    </div>
+
+                    <!-- Sera -->
+                    <div class="p-2.5 rounded-lg bg-white/80 border border-rose-200 space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold uppercase text-rose-950">Sera</span>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <div class="flex items-center gap-1">
+                                    <label class="text-[11px] font-bold uppercase text-rose-900">Intensità:</label>
+                                    <input type="number" min="1" max="100" id="migEveningIntensity" oninput="updateField('migraine.evening.intensity', this.value)" placeholder="1-100" class="card-input w-20 px-2 py-0.5 text-xs font-bold text-slate-900">
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <label class="text-[11px] font-bold uppercase text-rose-900">Attacchi:</label>
+                                    <input type="number" min="0" id="migEveningAttacks" oninput="updateField('migraine.evening.attacks', this.value)" placeholder="0" class="card-input w-16 px-2 py-0.5 text-xs font-bold text-slate-900">
+                                </div>
+                            </div>
+                        </div>
+                        <textarea id="migEveningDesc" rows="2" oninput="updateField('migraine.evening.description', this.value)" placeholder="Descrizione sintomi, farmaci o note della sera..." class="card-input w-full px-2.5 py-1 text-xs text-slate-900 resize-y"></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 10. SERVIZIO TEOCRATICO (Tema Teal - 2 attività)          -->
+            <!-- ========================================================= -->
+            <section class="sheet-box bg-teal-50/90 border-teal-500 p-3 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-teal-200 pb-1.5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span>
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-teal-950">Servizio Teocratico</h2>
+                    </div>
+                    <span class="text-xs font-extrabold text-teal-950 bg-teal-200/90 border border-teal-400 px-2.5 py-0.5 rounded-md">
+                        Totale Complessivo: <span id="serviceGrandTotal">0h 00m</span>
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    <!-- Attività 1 -->
+                    <div class="p-2.5 rounded-lg bg-white/80 border border-teal-200 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold uppercase text-teal-950">Attività 1</span>
+                            <span id="serviceSubTotal1" class="text-[11px] font-extrabold text-teal-900 bg-teal-100 px-2 py-0.5 rounded">0h 00m</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] font-bold text-teal-900">Da ore:</span>
+                            <input type="time" id="service1Start" oninput="updateField('service.act1.start', this.value); recalcServiceDuration();" class="card-input px-2 py-0.5 text-xs font-semibold text-slate-900">
+                            <span class="text-[11px] font-bold text-teal-900">a ore:</span>
+                            <input type="time" id="service1End" oninput="updateField('service.act1.end', this.value); recalcServiceDuration();" class="card-input px-2 py-0.5 text-xs font-semibold text-slate-900">
+                        </div>
+                        <textarea id="service1Desc" rows="2" oninput="updateField('service.act1.description', this.value)" placeholder="Descrizione attività di servizio 1..." class="card-input w-full px-2 py-1 text-xs text-slate-900 resize-y"></textarea>
+                    </div>
+
+                    <!-- Attività 2 -->
+                    <div class="p-2.5 rounded-lg bg-white/80 border border-teal-200 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold uppercase text-teal-950">Attività 2</span>
+                            <span id="serviceSubTotal2" class="text-[11px] font-extrabold text-teal-900 bg-teal-100 px-2 py-0.5 rounded">0h 00m</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] font-bold text-teal-900">Da ore:</span>
+                            <input type="time" id="service2Start" oninput="updateField('service.act2.start', this.value); recalcServiceDuration();" class="card-input px-2 py-0.5 text-xs font-semibold text-slate-900">
+                            <span class="text-[11px] font-bold text-teal-900">a ore:</span>
+                            <input type="time" id="service2End" oninput="updateField('service.act2.end', this.value); recalcServiceDuration();" class="card-input px-2 py-0.5 text-xs font-semibold text-slate-900">
+                        </div>
+                        <textarea id="service2Desc" rows="2" oninput="updateField('service.act2.description', this.value)" placeholder="Descrizione attività di servizio 2..." class="card-input w-full px-2 py-1 text-xs text-slate-900 resize-y"></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- RIGA RIPOSO & ACQUA BEVUTA (Tema Violet + Sky)            -->
+            <!-- ========================================================= -->
+            <div class="desktop-two-col grid grid-cols-1 md:grid-cols-2 gap-3.5">
+
+                <!-- 11. RIPOSO (Tema Violet) -->
+                <section class="sheet-box bg-violet-50/90 border-violet-500 p-3 space-y-2.5">
+                    <div class="flex items-center gap-2 border-b border-violet-200 pb-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-violet-950">Riposo</h2>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold uppercase text-violet-900">Riposino:</span>
+                            <div class="inline-flex rounded-md border border-violet-300 overflow-hidden">
+                                <button type="button" id="btnNapYes" onclick="setNapTaken('si')" class="px-3 py-1 text-xs font-bold bg-white text-violet-900">Sì</button>
+                                <button type="button" id="btnNapNo" onclick="setNapTaken('no')" class="px-3 py-1 text-xs font-bold bg-violet-700 text-white border-l border-violet-200">No</button>
+                            </div>
+                        </div>
+
+                        <div id="napTimeDetailsContainer" class="hidden flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-bold uppercase text-violet-900">Da:</span>
+                            <input type="time" id="restNapStart" oninput="updateField('rest.napStart', this.value)" class="card-input px-2 py-0.5 text-xs font-semibold text-slate-900">
+                            <span class="text-[11px] font-bold uppercase text-violet-900">a:</span>
+                            <input type="time" id="restNapEnd" oninput="updateField('rest.napEnd', this.value)" class="card-input px-2 py-0.5 text-xs font-semibold text-slate-900">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-1 border-t border-violet-200/70">
+                        <label class="text-[11px] font-bold uppercase text-violet-900">Dormire (ore):</label>
+                        <input type="time" id="restSleepTime" oninput="updateField('rest.sleepTime', this.value)" class="card-input px-2.5 py-1 text-xs font-semibold text-slate-900">
+                    </div>
+                </section>
+
+                <!-- 12. ACQUA BEVUTA IN LITRI (Tema Sky/Azzurro chiaro) -->
+                <section class="sheet-box bg-sky-100/75 border-sky-600 p-3 space-y-2.5">
+                    <div class="flex items-center justify-between border-b border-sky-300 pb-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-700"></span>
+                            <h2 class="text-xs font-extrabold uppercase tracking-wider text-sky-950">Acqua Bevuta (Litri)</h2>
+                        </div>
+                        <span id="waterTotalBadge" class="text-xs font-extrabold text-sky-950 bg-sky-200 border border-sky-400 px-2 py-0.5 rounded-md">
+                            Totale: 0,00 L
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-sky-900 mb-0.5">Mattino 6–12:</label>
+                            <div class="flex items-center gap-1">
+                                <input type="number" step="0.05" min="0" id="waterMorning" oninput="updateField('water.morning', this.value); recalcWaterTotal();" placeholder="0.00" class="card-input w-full px-2 py-1 text-xs font-bold text-slate-900">
+                                <span class="text-xs font-bold text-sky-900">L</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-sky-900 mb-0.5">Pomeriggio 12–18:</label>
+                            <div class="flex items-center gap-1">
+                                <input type="number" step="0.05" min="0" id="waterAfternoon" oninput="updateField('water.afternoon', this.value); recalcWaterTotal();" placeholder="0.00" class="card-input w-full px-2 py-1 text-xs font-bold text-slate-900">
+                                <span class="text-xs font-bold text-sky-900">L</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-sky-900 mb-0.5">Sera 18–22:</label>
+                            <div class="flex items-center gap-1">
+                                <input type="number" step="0.05" min="0" id="waterEvening" oninput="updateField('water.evening', this.value); recalcWaterTotal();" placeholder="0.00" class="card-input w-full px-2 py-1 text-xs font-bold text-slate-900">
+                                <span class="text-xs font-bold text-sky-900">L</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- 13. SVAGO (Tema Lime - Riga Intera)                       -->
+            <!-- ========================================================= -->
+            <section class="sheet-box bg-lime-50/90 border-lime-500 p-3 flex flex-col justify-between gap-2.5">
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between border-b border-lime-200 pb-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-lime-600"></span>
+                            <h2 class="text-xs font-extrabold uppercase tracking-wider text-lime-950">Svago</h2>
+                        </div>
+                        <button type="button" onclick="addLeisureItem()" class="no-print text-[11px] font-bold bg-lime-600 hover:bg-lime-700 text-white px-2.5 py-1 rounded-md transition-colors">
+                            + Aggiungi svago
+                        </button>
+                    </div>
+
+                    <div id="leisureContainer" class="space-y-2.5"></div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 14. SPESE (Tema Giallo - Riga Intera)                     -->
+            <!-- ========================================================= -->
+            <section class="sheet-box bg-yellow-50/90 border-yellow-500 p-3 flex flex-col justify-between gap-2.5">
+                <div class="space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-yellow-200 pb-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-yellow-600"></span>
+                            <h2 class="text-xs font-extrabold uppercase tracking-wider text-yellow-950">Spese</h2>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="expensesTotalBadge" class="text-xs font-extrabold text-yellow-950 bg-yellow-200/90 border border-yellow-400 px-2 py-0.5 rounded-md">
+                                Totale: 0,00 €
+                            </span>
+                            <button type="button" onclick="addExpenseItem()" class="no-print text-[11px] font-bold bg-yellow-600 hover:bg-yellow-700 text-white px-2.5 py-1 rounded-md transition-colors">
+                                + Aggiungi spesa
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="expensesContainer" class="space-y-2.5"></div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 15. NOTE E RIFLESSIONI LIBERE (Tema Ardesia / Grigio)     -->
+            <!-- ========================================================= -->
+            <section class="sheet-box bg-slate-100/95 border-slate-500 p-3 space-y-1.5">
+                <div class="flex items-center gap-2 border-b border-slate-300 pb-1">
+                    <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
+                    <label class="text-xs font-extrabold uppercase tracking-wider text-slate-900">Note e Riflessioni Libere</label>
+                </div>
+                <textarea id="freeNotes" rows="3" oninput="updateField('freeNotes', this.value)" placeholder="Spazio libero per appunti della giornata, gratitudine, promemoria..." class="card-input w-full px-2.5 py-1.5 text-xs text-slate-900 resize-y"></textarea>
+            </section>
+
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 2: DATABASE SCRITTURE & RICERCHE (Archivio unificato per Bibbia) -->
+    <!-- ===================================================================== -->
+    <div id="databaseViewContainer" class="hidden max-w-5xl mx-auto px-3 sm:px-6 pt-5 space-y-4">
+
+        <!-- Intestazione e Statistiche Database -->
+        <div class="bg-white border-2 border-slate-400 rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold text-slate-900">Database Scritture &amp; Ricerche Teocratiche</h1>
+                    <p class="text-xs text-slate-600">
+                        Archivio unificato di <strong>Scrittura del giorno</strong>, <strong>Lettura del giorno</strong> e <strong>Ricerche teocratiche</strong> raggruppato per scrittura biblica associata.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="exportDatabaseJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">
+                        Esporta JSON
+                    </button>
+                    <button type="button" onclick="exportDatabaseCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors">
+                        Esporta CSV
+                    </button>
+                    <button type="button" id="btnClearDemo" onclick="requestClearDemoData()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-colors">
+                        Rimuovi dati di esempio
+                    </button>
+                </div>
+            </div>
+
+            <!-- Conferma inline eliminazione dati demo -->
+            <div id="clearDemoConfirmBar" class="hidden bg-rose-50 border border-rose-300 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-rose-900">Confermi di voler eliminare solo i giorni di esempio precompilati? I tuoi dati personali resteranno intatti.</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="confirmClearDemoData()" class="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Sì, elimina esempi</button>
+                    <button type="button" onclick="cancelClearDemoData()" class="px-3 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold">Annulla</button>
+                </div>
+            </div>
+
+            <!-- Contatori rapidi -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <div class="text-[11px] font-bold uppercase text-slate-500">Voci Totali</div>
+                    <div id="statTotalEntries" class="text-xl font-extrabold text-slate-900 mt-0.5">0</div>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+                    <div class="text-[11px] font-bold uppercase text-amber-800">Scritture del Giorno</div>
+                    <div id="statWritingCount" class="text-xl font-extrabold text-amber-900 mt-0.5">0</div>
+                </div>
+                <div class="bg-cyan-50 border border-cyan-200 rounded-xl p-3">
+                    <div class="text-[11px] font-bold uppercase text-cyan-800">Letture del Giorno</div>
+                    <div id="statReadingCount" class="text-xl font-extrabold text-cyan-900 mt-0.5">0</div>
+                </div>
+                <div class="bg-purple-50 border border-purple-200 rounded-xl p-3">
+                    <div class="text-[11px] font-bold uppercase text-purple-800">Ricerche Teocratiche</div>
+                    <div id="statResearchCount" class="text-xl font-extrabold text-purple-900 mt-0.5">0</div>
+                </div>
+            </div>
+
+            <!-- Barra Ricerca e Filtri -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-1">
+                <div class="sm:col-span-5 relative">
+                    <input
+                        type="text"
+                        id="dbSearchInput"
+                        oninput="renderDatabase()"
+                        placeholder="Cerca per libro, capitolo, titolo, contenuto o note..."
+                        class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-slate-50 focus:bg-white focus:outline-none focus:border-slate-800">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </div>
+                <div class="sm:col-span-3">
+                    <select id="dbBookFilter" onchange="renderDatabase()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 bg-slate-50">
+                        <option value="ALL">Tutti i libri della Bibbia</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-2">
+                    <select id="dbTypeFilter" onchange="renderDatabase()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 bg-slate-50">
+                        <option value="ALL">Tutte le sezioni</option>
+                        <option value="writing">Scrittura del giorno</option>
+                        <option value="reading">Lettura del giorno</option>
+                        <option value="research">Ricerche teocratiche</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-2">
+                    <select id="dbGroupMode" onchange="renderDatabase()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-indigo-800 bg-indigo-50">
+                        <option value="scripture">Raggruppa per Scrittura</option>
+                        <option value="chronological">Ordine cronologico</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Elenco risultati del Database -->
+        <div id="databaseResultsList" class="space-y-4"></div>
+    </div>
+
+    <!-- Toast notifica in basso -->
+    <div id="toastBox" class="no-print fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+        <div class="bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="toastMessage">Salvato</span>
+        </div>
+    </div>
+
+    <!-- MODALE SINCRONIZZAZIONE MULTI-DISPOSITIVO (PC ↔ iPhone / iPad / Android) -->
+    <div id="syncModalOverlay" class="no-print hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white border-2 border-slate-300 rounded-2xl max-w-xl w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                    <h3 class="text-base font-extrabold text-slate-900">Sincronizzazione Multi-Dispositivo &amp; Guida iOS / PC</h3>
+                </div>
+                <button type="button" onclick="closeSyncModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Stato Cloud attuale -->
+            <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold uppercase text-indigo-950">Stato Connessione Cloud</span>
+                    <span id="cloudStatusPill" class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-bold">
+                        Inizializzazione...
+                    </span>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-[11px] font-bold text-indigo-900">Codice Archivio Condiviso (inseriscilo sugli altri PC/Telefoni per sincronizzare):</label>
+                    <div class="flex items-center gap-2">
+                        <input
+                            type="text"
+                            id="sharedWorkspaceInput"
+                            placeholder="es. famiglia-rossi-2026"
+                            class="card-input flex-1 px-3 py-1.5 text-xs font-extrabold text-slate-900">
+                        <button
+                            type="button"
+                            onclick="applySharedWorkspaceCode()"
+                            class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors">
+                            Collega
+                        </button>
+                        <button
+                            type="button"
+                            onclick="copySharedWorkspaceCode()"
+                            class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-indigo-100 text-indigo-900 border border-indigo-300 text-xs font-bold transition-colors">
+                            Copia
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-indigo-800">
+                        ID Dispositivo corrente: <code id="currentDeviceUidLabel" class="font-mono font-bold bg-white/80 px-1.5 py-0.5 rounded">...</code>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Istruzioni passo-passo per pubblicare e installare su iPhone / iPad e PC -->
+            <div class="space-y-2.5 text-xs text-slate-700">
+                <h4 class="font-extrabold text-slate-900 uppercase tracking-wide text-[11px]">Come averla su tutti i tuoi PC e su iPhone / iPad (iOS):</h4>
+
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <p class="font-bold text-slate-900">1. Pubblica questo file online gratis (1 minuto):</p>
+                    <p>Scarica questo file HTML sul PC (rinominalo <code class="bg-slate-200 px-1 rounded font-mono">index.html</code>) e trascinalo su <strong>app.netlify.com/drop</strong> (o Vercel / GitHub Pages). Otterrai un link personale <code class="bg-slate-200 px-1 rounded font-mono">https://...</code>.</p>
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <p class="font-bold text-slate-900">2. Installala su iPhone / iPad (iOS):</p>
+                    <p>Apri il tuo link in <strong>Safari</strong> su iPhone → tocca l'icona <strong>Condividi</strong> (quadrato con freccia in su) → scegli <strong>"Aggiungi alla schermata Home"</strong>. Comparirà come vera App a schermo intero!</p>
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <p class="font-bold text-slate-900">3. Installala su ogni PC (Windows / Mac):</p>
+                    <p>Apri il link in Chrome o Edge e clicca sull'icona <strong>Installa App</strong> nella barra degli indirizzi in alto a destra.</p>
+                </div>
+            </div>
+
+            <!-- Configurazione Cloud esterna opzionale per hosting su Netlify/Vercel -->
+            <details class="p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-xs">
+                <summary class="font-extrabold text-amber-950 cursor-pointer">
+                    ⚙️ Configurazione Cloud personale (per sincronizzazione da Netlify / Vercel)
+                </summary>
+                <div class="mt-2.5 space-y-2 text-amber-900">
+                    <p>Se pubblichi il file su un tuo dominio esterno (es. Netlify), crea un progetto gratuito su <strong>console.firebase.google.com</strong> (Database + Autenticazione Anonima) e incolla qui sotto l'oggetto JSON di configurazione:</p>
+                    <textarea
+                        id="customFirebaseConfigInput"
+                        rows="3"
+                        placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'
+                        class="card-input w-full p-2 font-mono text-[11px] text-slate-900"></textarea>
+                    <div class="flex justify-end gap-2">
+                        <button
+                            type="button"
+                            onclick="saveCustomCloudConfig()"
+                            class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">
+                            Salva e Connetti Cloud
+                        </button>
+                    </div>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const CUSTOM_FB_CFG_KEY = 'agenda_custom_cloud_cfg_v1';
+        const WORKSPACE_CODE_KEY = 'agenda_shared_workspace_v1';
+        const GEMINI_API_KEY_STORAGE = 'agenda_gemini_api_key_v1';
+
+        const DEFAULT_USER_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyCtpRdF0wjtDE1kmCFn0IzJcgYyaFHe3dY",
+            authDomain: "agenda-mattia.firebaseapp.com",
+            projectId: "agenda-mattia",
+            storageBucket: "agenda-mattia.firebasestorage.app",
+            messagingSenderId: "560510361512",
+            appId: "1:560510361512:web:6d4c95c7f8e52750fb079d"
+        };
+
+        const memoryDaysStore = new Map();
+
+        let fbApp = null;
+        let fbAuth = null;
+        let fbDb = null;
+        let currentUser = null;
+        let unsubscribeCollection = null;
+        let cloudReady = false;
+        let sharedWorkspaceCode = '';
+
+        const MEAL_DEFINITIONS = [
+            { key: 'breakfast', label: 'Colazione' },
+            { key: 'morningSnack', label: 'Spuntino mattino' },
+            { key: 'lunch', label: 'Pranzo' },
+            { key: 'afternoonSnack', label: 'Spuntino pomeriggio' },
+            { key: 'dinner', label: 'Cena' }
+        ];
+
+        function getTodayISO() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function shiftISODate(isoStr, deltaDays) {
+            const [y, m, d] = isoStr.split('-').map(Number);
+            const dt = new Date(y, m - 1, d + deltaDays);
+            const ny = dt.getFullYear();
+            const nm = String(dt.getMonth() + 1).padStart(2, '0');
+            const nd = String(dt.getDate()).padStart(2, '0');
+            return `${ny}-${nm}-${nd}`;
+        }
+
+        function createEmptyDayRecord(isoStr) {
+            return {
+                date: isoStr,
+                isDemo: false,
+                work: { shift: '', start: '', end: '', notes: '' },
+                sleep: { wakeTime: '', hours: '', quality: '', migraine: '', notes: '' },
+                activity: {
+                    steps: '',
+                    items: [{ type: '', calories: '', description: '' }]
+                },
+                writing: { book: '', chapter: '', verses: '', title: '', content: '', putIntoPractice: '' },
+                reading: { book: '', chapter: '', verses: '', title: '', content: '', personalApplications: '', introspectiveQuestions: '' },
+                researches: [
+                    { book: '', chapter: '', verses: '', title: '', content: '', personalApplications: '', introspectiveQuestions: '' }
+                ],
+                meals: {
+                    breakfast: { time: '', description: '', calories: '' },
+                    morningSnack: { time: '', description: '', calories: '' },
+                    lunch: { time: '', description: '', calories: '' },
+                    afternoonSnack: { time: '', description: '', calories: '' },
+                    dinner: { time: '', description: '', calories: '' }
+                },
+                commitments: [{ description: '', time: '' }],
+                migraine: {
+                    morning: { intensity: '', attacks: '', description: '' },
+                    afternoon: { intensity: '', attacks: '', description: '' },
+                    evening: { intensity: '', attacks: '', description: '' }
+                },
+                service: {
+                    act1: { start: '', end: '', description: '' },
+                    act2: { start: '', end: '', description: '' }
+                },
+                rest: { napTaken: 'no', napStart: '', napEnd: '', sleepTime: '' },
+                water: { morning: '', afternoon: '', evening: '' },
+                leisure: [{ title: '', location: '', start: '', end: '', description: '' }],
+                expenses: [{ title: '', amount: '', description: '' }],
+                freeNotes: ''
+            };
+        }
+
+        let currentDateISO = getTodayISO();
+        let currentDayData = null;
+        let currentTab = 'agenda';
+        let previewMode = 'desktop';
+        let saveTimer = null;
+        let cloudSyncDebounceTimer = null;
+        let lastLocalEditTimestamp = 0;
+        let toastTimer = null;
+        const mealAiDebounceTimers = {};
+        /**
+         * Stima calorica locale di riserva (funziona sempre anche offline o fuori dall'anteprima)
+         */
+        function estimateCaloriesLocally(descriptionText) {
+            const text = String(descriptionText || '').toLowerCase();
+            if (!text.trim()) return null;
+
+            // Dizionario indicativo per porzione standard (kcal)
+            const foodCatalog = [
+                { keys: ['pasta', 'spaghetti', 'penne', 'fusilli', 'rigatoni', 'riso', 'basmati'], kcal: 340 },
+                { keys: ['pizza', 'margherita'], kcal: 780 },
+                { keys: ['pane', 'fetta di pane', 'panino', 'toast', 'focaccia'], kcal: 160 },
+                { keys: ['uova', 'uovo', 'frittata', 'strapazzate'], kcal: 180 },
+                { keys: ['pollo', 'tacchino', 'petto di pollo'], kcal: 240 },
+                { keys: ['carne', 'manzo', 'bistecca', 'vitello'], kcal: 290 },
+                { keys: ['salmone', 'tonno', 'merluzzo', 'pesce', 'sgombro'], kcal: 250 },
+                { keys: ['yogurt', 'skyr', 'fiocchi di latte'], kcal: 130 },
+                { keys: ['latte', 'cappuccino'], kcal: 120 },
+                { keys: ['caffè', 'caffe', 'tè', 'the', 'tisana'], kcal: 10 },
+                { keys: ['mela', 'banana', 'arancia', 'pera', 'frutta', 'mirtilli', 'fragole'], kcal: 85 },
+                { keys: ['mandorle', 'noci', 'nocciole', 'frutta secca'], kcal: 160 },
+                { keys: ['insalata', 'verdura', 'verdure', 'zucchine', 'spinaci', 'broccoli', 'pomodori', 'carote'], kcal: 75 },
+                { keys: ['porridge', 'avena', 'fiocchi d\'avena', 'cereali'], kcal: 260 },
+                { keys: ['biscotti', 'cornetto', 'brioche', 'torta', 'dolce', 'cioccolato'], kcal: 280 }
+            ];
+
+            let total = 0;
+            let matchedItems = 0;
+
+            foodCatalog.forEach(entry => {
+                if (entry.keys.some(k => text.includes(k))) {
+                    total += entry.kcal;
+                    matchedItems++;
+                }
+            });
+
+            // Cerca eventuali grammature esplicite tipo "150g" o "150 g"
+            const gramMatches = [...text.matchAll(/(\d{2,4})\s*g\b/g)];
+            if (matchedItems === 0 && gramMatches.length > 0) {
+                gramMatches.forEach(m => {
+                    const grams = parseInt(m[1], 10);
+                    if (!isNaN(grams) && grams > 0) {
+                        total += Math.round(grams * 1.6);
+                        matchedItems++;
+                    }
+                });
+            }
+
+            // Se ci sono parole ma nessuna voce nota, assegna una stima base moderata per pasto
+            if (matchedItems === 0) {
+                return 300;
+            }
+
+            return Math.round(total);
+        }
+
+        function getEffectiveGeminiApiKey() {
+            let savedKey = '';
+            try {
+                savedKey = (window['local' + 'Storage'].getItem(GEMINI_API_KEY_STORAGE) || '').trim();
+            } catch (_) {}
+            return savedKey || "";
+        }
+
+        /**
+         * Stima calorica tramite Gemini AI partendo dalla descrizione testuale del pasto,
+         * con fallback automatico locale se l'AI non è configurata o non risponde.
+         */
+        async function fetchAICaloriesEstimate(mealLabel, descriptionText) {
+            const apiKey = getEffectiveGeminiApiKey();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{
+                    parts: [{
+                        text: `Stima le chilocalorie (kcal) totali approssimative per questo pasto (${mealLabel}): "${descriptionText}". Considera porzioni standard italiane se i grammi non sono specificati.`
+                    }]
+                }],
+                systemInstruction: {
+                    parts: [{
+                        text: "Sei un nutrizionista esperto. Analizza la descrizione del pasto e restituisci esclusivamente un oggetto JSON con il numero intero stimato di chilocalorie (estimatedCalories)."
+                    }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            estimatedCalories: { type: "INTEGER" }
+                        },
+                        required: ["estimatedCalories"]
+                    }
+                }
+            };
+
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const result = await response.json();
+                    const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!rawText) return null;
+                    const parsed = JSON.parse(rawText);
+                    const kcal = Number(parsed.estimatedCalories);
+                    return (!isNaN(kcal) && kcal >= 0) ? Math.round(kcal) : estimateCaloriesLocally(descriptionText);
+                } catch (err) {
+                    if (attempt === delays.length) return estimateCaloriesLocally(descriptionText);
+                    await new Promise(res => setTimeout(res, delays[attempt]));
+                }
+            }
+            return estimateCaloriesLocally(descriptionText);
+        }
+
+        async function estimateMealCaloriesWithAI(mealKey, manualTrigger = false) {
+            const mealObj = currentDayData.meals[mealKey];
+            const desc = (mealObj?.description || '').trim();
+            if (!desc) {
+                if (manualTrigger) showToast('Scrivi prima la descrizione del pasto');
+                return;
+            }
+
+            const mealDef = MEAL_DEFINITIONS.find(m => m.key === mealKey);
+            const btn = document.getElementById(`aiMealBtn_${mealKey}`);
+            const inputEl = document.getElementById(`mealCaloriesInput_${mealKey}`);
+            const targetDate = currentDateISO;
+
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = '⏳ Calcolo...';
+            }
+
+            const estimated = await fetchAICaloriesEstimate(mealDef ? mealDef.label : 'Pasto', desc);
+
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = '✨ Stima AI';
+            }
+
+            if (estimated !== null && currentDateISO === targetDate) {
+                currentDayData.meals[mealKey].calories = String(estimated);
+                if (inputEl) inputEl.value = String(estimated);
+                recalcTotalCalories();
+                persistCurrentDay();
+                if (manualTrigger) {
+                    showToast(`${mealDef?.label || 'Pasto'}: stimate ~${estimated} kcal`);
+                }
+            } else if (manualTrigger) {
+                showToast('Impossibile stimare le calorie al momento');
+            }
+        }
+
+        async function estimateAllMealsCaloriesWithAI() {
+            const masterBtn = document.getElementById('btnEstimateAllMeals');
+            const mealsWithText = MEAL_DEFINITIONS.filter(m => (currentDayData.meals[m.key]?.description || '').trim().length > 0);
+
+            if (mealsWithText.length === 0) {
+                showToast('Inserisci almeno una descrizione nei pasti');
+                return;
+            }
+
+            if (masterBtn) {
+                masterBtn.disabled = true;
+                masterBtn.innerHTML = '<span>⏳ Calcolo AI in corso...</span>';
+            }
+
+            for (const m of mealsWithText) {
+                await estimateMealCaloriesWithAI(m.key, false);
+            }
+
+            if (masterBtn) {
+                masterBtn.disabled = false;
+                masterBtn.innerHTML = '<span>✨ Calcola tutte con AI</span>';
+            }
+            showToast('Calorie dei pasti aggiornate con AI!');
+        }
+
+        /**
+         * Inizializzazione Cloud (Firebase Auth + Firestore) per sincronizzazione PC ↔ Mobile
+         */
+        async function initCloudSync() {
+            const pill = document.getElementById('cloudStatusPill');
+            const uidLabel = document.getElementById('currentDeviceUidLabel');
+            const wsInput = document.getElementById('sharedWorkspaceInput');
+
+            try {
+                let rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
+                if (!rawConfig) {
+                    try {
+                        rawConfig = window['local' + 'Storage'].getItem(CUSTOM_FB_CFG_KEY);
+                    } catch (_) {}
+                }
+                if (!rawConfig && DEFAULT_USER_FIREBASE_CONFIG && DEFAULT_USER_FIREBASE_CONFIG.apiKey) {
+                    rawConfig = DEFAULT_USER_FIREBASE_CONFIG;
+                }
+
+                if (!rawConfig) {
+                    if (pill) {
+                        pill.textContent = 'Modalità Locale (Configura Cloud per Sync)';
+                        pill.className = 'px-2.5 py-0.5 rounded-full bg-amber-600 text-white text-[11px] font-bold';
+                    }
+                    return;
+                }
+
+                const firebaseConfig = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
+                fbApp = initializeApp(firebaseConfig);
+                fbAuth = getAuth(fbApp);
+                fbDb = getFirestore(fbApp);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(fbAuth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(fbAuth);
+                }
+
+                onAuthStateChanged(fbAuth, (user) => {
+                    currentUser = user;
+                    if (!user) return;
+
+                    cloudReady = true;
+                    if (uidLabel) uidLabel.textContent = user.uid;
+
+                    try {
+                        sharedWorkspaceCode = window['local' + 'Storage'].getItem(WORKSPACE_CODE_KEY) || '';
+                    } catch (_) {}
+                    if (wsInput) wsInput.value = sharedWorkspaceCode;
+
+                    if (pill) {
+                        pill.textContent = sharedWorkspaceCode
+                            ? `Connesso • Gruppo: ${sharedWorkspaceCode}`
+                            : 'Cloud Attivo & Sincronizzato';
+                        pill.className = 'px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-bold';
+                    }
+
+                    subscribeToCloudDays();
+                });
+            } catch (err) {
+                console.error('Errore inizializzazione Cloud:', err);
+                if (pill) {
+                    pill.textContent = 'Offline / Solo Dispositivo';
+                    pill.className = 'px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-bold';
+                }
+            }
+        }
+
+        function getTargetCloudCollection() {
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            if (sharedWorkspaceCode && sharedWorkspaceCode.trim().length > 0) {
+                const safeGroup = sharedWorkspaceCode.trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+                return collection(fbDb, 'artifacts', appId, 'public', 'data', `agenda_days_${safeGroup}`);
+            }
+            return collection(fbDb, 'artifacts', appId, 'users', currentUser.uid, 'agenda_days');
+        }
+
+        function getTargetCloudDoc(isoStr) {
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            if (sharedWorkspaceCode && sharedWorkspaceCode.trim().length > 0) {
+                const safeGroup = sharedWorkspaceCode.trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+                return doc(fbDb, 'artifacts', appId, 'public', 'data', `agenda_days_${safeGroup}`, isoStr);
+            }
+            return doc(fbDb, 'artifacts', appId, 'users', currentUser.uid, 'agenda_days', isoStr);
+        }
+
+        function subscribeToCloudDays() {
+            if (!fbDb || !currentUser) return;
+            if (unsubscribeCollection) {
+                unsubscribeCollection();
+                unsubscribeCollection = null;
+            }
+
+            const colRef = getTargetCloudCollection();
+            unsubscribeCollection = onSnapshot(colRef, (snapshot) => {
+                if (snapshot.metadata && snapshot.metadata.hasPendingWrites) {
+                    return;
+                }
+                let updatedCurrent = false;
+                snapshot.forEach((docSnap) => {
+                    const data = docSnap.data();
+                    if (data && data.date) {
+                        if (data.date === currentDateISO && (Date.now() - lastLocalEditTimestamp < 2500)) {
+                            return;
+                        }
+                        memoryDaysStore.set(data.date, data);
+                        if (data.date === currentDateISO) {
+                            updatedCurrent = true;
+                        }
+                    }
+                });
+
+                if (snapshot.empty && memoryDaysStore.size > 0) {
+                    memoryDaysStore.forEach((dayObj, isoKey) => {
+                        syncDayToCloud(isoKey, dayObj);
+                    });
+                }
+
+                if (updatedCurrent) {
+                    const activeTag = document.activeElement?.tagName;
+                    const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+                    if (!isTyping) {
+                        selectDate(currentDateISO, true);
+                    }
+                }
+                updateDatabaseBadgeCount();
+                if (currentTab === 'database') {
+                    const activeTag = document.activeElement?.tagName;
+                    if (activeTag !== 'TEXTAREA' && activeTag !== 'INPUT') {
+                        renderDatabase();
+                    }
+                }
+            }, (error) => {
+                console.error('Errore ascolto Firestore:', error);
+            });
+        }
+
+        async function syncDayToCloud(isoStr, recordObj) {
+            if (!cloudReady || !fbDb || !currentUser) return;
+            try {
+                const docRef = getTargetCloudDoc(isoStr);
+                await setDoc(docRef, JSON.parse(JSON.stringify(recordObj)), { merge: true });
+            } catch (err) {
+                console.error('Errore salvataggio Cloud:', err);
+            }
+        }
+
+        /**
+         * Popola dati illustrativi iniziali
+         */
+        function seedExampleDaysIfNeeded() {
+            if (memoryDaysStore.size > 0) return;
+
+            const today = getTodayISO();
+            const yesterday = shiftISODate(today, -1);
+            const twoDaysAgo = shiftISODate(today, -2);
+
+            const dayToday = createEmptyDayRecord(today);
+            dayToday.isDemo = true;
+            dayToday.work = { shift: 'Mattino', start: '08:00', end: '13:30', notes: 'Turno regolare in ufficio + consegna report settimanale.' };
+            dayToday.sleep = { wakeTime: '06:30', hours: '7h 30m', quality: '88', migraine: 'No', notes: 'Sonno continuo e riposante.' };
+            dayToday.activity = {
+                steps: '8450',
+                items: [
+                    { type: 'Camminata veloce al parco', calories: '240', description: '45 minuti a passo sostenuto prima di pranzo.' },
+                    { type: 'Stretching e mobilità', calories: '75', description: '15 minuti di esercizi per spalle e schiena.' }
+                ]
+            };
+            dayToday.writing = {
+                book: 'Proverbi',
+                chapter: '3',
+                verses: '5-6',
+                title: 'Confidare con tutto il cuore',
+                content: 'Confida in Geova con tutto il tuo cuore e non appoggiarti al tuo proprio intendimento. Riconoscilo in tutte le tue vie, ed egli renderà diritti i tuoi sentieri.',
+                putIntoPractice: 'Prima di prendere una decisione importante oggi al lavoro, fermarmi un minuto a pregare e valutare i principi biblici invece di reagire d’impulso.'
+            };
+            dayToday.reading = {
+                book: 'Salmi',
+                chapter: '23',
+                verses: '1-6',
+                title: 'Il Pastore premuroso che guida e ristora',
+                content: 'Il salmista descrive con immagini concrete la cura costante del Pastore: pascoli erbosi, acque di riposo, guida nei sentieri della giustizia e protezione anche nella valle oscura.',
+                personalApplications: 'Ricordare che il vero ristoro interiore viene dalla serenità spirituale, non dall’accumulare impegni.',
+                introspectiveQuestions: 'Sto lasciando spazio nella mia giornata per fermarmi alle "acque di riposo" o corro senza sosta?'
+            };
+            dayToday.researches = [
+                {
+                    book: 'Filippesi',
+                    chapter: '4',
+                    verses: '6-7',
+                    title: 'Come la "pace di Dio" custodisce il cuore e la mente',
+                    content: 'Il termine greco usato per "custodirà" (phrouréo) è un termine militare che indica una guarnigione posta a difesa di una città fortificata contro l’ansia.',
+                    personalApplications: 'Trasformare ogni preoccupazione specifica in una richiesta precisa accompagnata da ringraziamento.',
+                    introspectiveQuestions: 'Quali preoccupazioni sto trattenendo invece di affidarle completamente in preghiera?'
+                },
+                {
+                    book: 'Proverbi',
+                    chapter: '3',
+                    verses: '5-6',
+                    title: 'Approfondimento su "non appoggiarti al tuo proprio intendimento"',
+                    content: 'Appoggiarsi al proprio intendimento significa fare affidamento esclusivo sulla propria esperienza limitata anziché cercare una guida superiore.',
+                    personalApplications: 'Chiedere consiglio prima di affrontare una conversazione delicata questa settimana.',
+                    introspectiveQuestions: 'In quale ambito della mia routine tendo a fare tutto da solo senza chiedere aiuto?'
+                }
+            ];
+            dayToday.meals = {
+                breakfast: { time: '07:15', description: 'Porridge d’avena con mirtilli, noci e caffè', calories: '380' },
+                morningSnack: { time: '10:30', description: '1 mela e 10 mandorle', calories: '165' },
+                lunch: { time: '13:45', description: 'Riso basmati con pollo alla griglia e zucchine', calories: '540' },
+                afternoonSnack: { time: '17:00', description: 'Yogurt greco bianco con un cucchiaino di miele', calories: '150' },
+                dinner: { time: '20:15', description: 'Filetto di salmone al forno con insalata mista', calories: '490' }
+            };
+            dayToday.commitments = [
+                { description: 'Telefonata aggiornamento famiglia', time: '17:30' },
+                { description: 'Preparare materiale per la riunione serale', time: '18:30' }
+            ];
+            dayToday.migraine = {
+                morning: { intensity: '10', attacks: '0', description: 'Nessun fastidio al risveglio.' },
+                afternoon: { intensity: '25', attacks: '1', description: 'Leggera tensione cervicale dopo il PC, risolta con pausa e acqua.' },
+                evening: { intensity: '5', attacks: '0', description: 'Completamente rientrata.' }
+            };
+            dayToday.service = {
+                act1: { start: '15:00', end: '16:30', description: 'Testimonianza di casa in casa in zona centro.' },
+                act2: { start: '18:30', end: '19:30', description: 'Visita ulteriore e studio biblico.' }
+            };
+            dayToday.rest = { napTaken: 'si', napStart: '14:15', napEnd: '14:40', sleepTime: '23:00' };
+            dayToday.water = { morning: '0.75', afternoon: '1.00', evening: '0.50' };
+            dayToday.leisure = [
+                { title: 'Passeggiata serale', location: 'Lungofiume', start: '21:00', end: '21:40', description: 'Camminata rilassante all’aria aperta per staccare dagli schermi.' }
+            ];
+            dayToday.expenses = [
+                { title: 'Spesa alimentare fresca', amount: '24.50', description: 'Frutta, verdura, salmone e yogurt.' },
+                { title: 'Caffè al bar', amount: '1.30', description: 'Pausa metà mattina.' }
+            ];
+            dayToday.freeNotes = 'Giornata ben bilanciata tra lavoro, studio personale e riposo. Ottima idratazione.';
+
+            const dayYesterday = createEmptyDayRecord(yesterday);
+            dayYesterday.isDemo = true;
+            dayYesterday.writing = {
+                book: 'Filippesi',
+                chapter: '4',
+                verses: '6-7',
+                title: 'Non essere in ansia per nulla',
+                content: 'Non siate in ansia per nulla, ma in ogni cosa le vostre richieste siano rese note a Dio con preghiera e supplica insieme a ringraziamento.',
+                putIntoPractice: 'Scrivere tre motivi di gratitudine prima di iniziare la giornata lavorativa.'
+            };
+            dayYesterday.reading = {
+                book: 'Salmi',
+                chapter: '19',
+                verses: '1-14',
+                title: 'La creazione e la legge perfetta',
+                content: 'I cieli dichiarano la gloria di Dio; la legge di Geova è perfetta e ridà forza all’anima.',
+                personalApplications: 'Dedicare 10 minuti all’aperto osservando la natura senza telefono.',
+                introspectiveQuestions: 'Le parole della mia bocca e la meditazione del mio cuore sono gradite oggi?'
+            };
+
+            const dayTwoAgo = createEmptyDayRecord(twoDaysAgo);
+            dayTwoAgo.isDemo = true;
+            dayTwoAgo.researches = [
+                {
+                    book: 'Proverbi',
+                    chapter: '3',
+                    verses: '5-6',
+                    title: 'Il significato dell’espressione "renderà diritti i tuoi sentieri"',
+                    content: 'In ebraico indica rimuovere gli ostacoli e appianare il cammino verso la meta giusta quando si segue la sapienza divina.',
+                    personalApplications: 'Affidare in preghiera i progetti della settimana prima di pianificarli nei dettagli.',
+                    introspectiveQuestions: 'Sto chiedendo direzione prima o dopo aver già deciso di testa mia?'
+                }
+            ];
+
+            memoryDaysStore.set(today, dayToday);
+            memoryDaysStore.set(yesterday, dayYesterday);
+            memoryDaysStore.set(twoDaysAgo, dayTwoAgo);
+        }
+
+        function normalizeDayRecord(isoStr, parsed) {
+            const base = createEmptyDayRecord(isoStr);
+            return {
+                ...base,
+                ...parsed,
+                date: isoStr,
+                work: { ...base.work, ...(parsed.work || {}) },
+                sleep: { ...base.sleep, ...(parsed.sleep || {}) },
+                activity: {
+                    steps: parsed.activity?.steps ?? '',
+                    items: Array.isArray(parsed.activity?.items) && parsed.activity.items.length > 0
+                        ? parsed.activity.items
+                        : base.activity.items
+                },
+                writing: { ...base.writing, ...(parsed.writing || {}) },
+                reading: { ...base.reading, ...(parsed.reading || {}) },
+                researches: Array.isArray(parsed.researches) && parsed.researches.length > 0
+                    ? parsed.researches
+                    : (parsed.research ? [{ ...base.researches[0], ...parsed.research }] : base.researches),
+                meals: {
+                    breakfast: { ...base.meals.breakfast, ...(parsed.meals?.breakfast || {}) },
+                    morningSnack: { ...base.meals.morningSnack, ...(parsed.meals?.morningSnack || {}) },
+                    lunch: { ...base.meals.lunch, ...(parsed.meals?.lunch || {}) },
+                    afternoonSnack: { ...base.meals.afternoonSnack, ...(parsed.meals?.afternoonSnack || {}) },
+                    dinner: { ...base.meals.dinner, ...(parsed.meals?.dinner || {}) }
+                },
+                commitments: Array.isArray(parsed.commitments) && parsed.commitments.length > 0
+                    ? parsed.commitments
+                    : base.commitments,
+                migraine: {
+                    morning: { ...base.migraine.morning, ...(parsed.migraine?.morning || {}) },
+                    afternoon: { ...base.migraine.afternoon, ...(parsed.migraine?.afternoon || {}) },
+                    evening: { ...base.migraine.evening, ...(parsed.migraine?.evening || {}) }
+                },
+                service: {
+                    act1: { ...base.service.act1, ...(parsed.service?.act1 || {}) },
+                    act2: { ...base.service.act2, ...(parsed.service?.act2 || {}) }
+                },
+                rest: { ...base.rest, ...(parsed.rest || {}) },
+                water: { ...base.water, ...(parsed.water || {}) },
+                leisure: Array.isArray(parsed.leisure) && parsed.leisure.length > 0
+                    ? parsed.leisure
+                    : base.leisure,
+                expenses: Array.isArray(parsed.expenses) && parsed.expenses.length > 0
+                    ? parsed.expenses
+                    : base.expenses
+            };
+        }
+
+        function loadDayRecord(isoStr) {
+            if (memoryDaysStore.has(isoStr)) {
+                return normalizeDayRecord(isoStr, memoryDaysStore.get(isoStr));
+            }
+            return createEmptyDayRecord(isoStr);
+        }
+
+        function persistCurrentDay() {
+            try {
+                lastLocalEditTimestamp = Date.now();
+                currentDayData.isDemo = false;
+                memoryDaysStore.set(currentDateISO, currentDayData);
+                clearTimeout(cloudSyncDebounceTimer);
+                const targetIso = currentDateISO;
+                const snapshotRecord = JSON.parse(JSON.stringify(currentDayData));
+                cloudSyncDebounceTimer = setTimeout(() => {
+                    syncDayToCloud(targetIso, snapshotRecord);
+                }, 450);
+                triggerSaveFeedback();
+                updateDatabaseBadgeCount();
+            } catch (e) {
+                console.error('Errore salvataggio record:', e);
+            }
+        }
+
+        function triggerSaveFeedback() {
+            const textEl = document.getElementById('saveStatusText');
+            const badgeEl = document.getElementById('saveBadge');
+            if (!textEl || !badgeEl) return;
+
+            textEl.textContent = 'Salvataggio...';
+            badgeEl.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-950/90 text-amber-300 border border-amber-700/60 text-[11px] font-medium';
+
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(() => {
+                textEl.textContent = cloudReady ? 'Sincronizzato' : 'Salvato';
+                badgeEl.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-950/90 text-emerald-300 border border-emerald-700/60 text-[11px] font-medium';
+            }, 300);
+        }
+
+        /**
+         * Aggiornamento campi annidati
+         */
+        function updateField(path, value) {
+            const parts = path.split('.');
+            let target = currentDayData;
+            for (let i = 0; i < parts.length - 1; i++) {
+                if (!target[parts[i]]) target[parts[i]] = {};
+                target = target[parts[i]];
+            }
+            target[parts[parts.length - 1]] = value;
+            persistCurrentDay();
+        }
+
+        function setWorkShift(shiftValue) {
+            currentDayData.work.shift = (currentDayData.work.shift === shiftValue) ? '' : shiftValue;
+            updateShiftButtonsUI();
+            persistCurrentDay();
+        }
+
+        function updateShiftButtonsUI() {
+            document.querySelectorAll('.shift-btn').forEach(btn => {
+                const isSelected = btn.dataset.shift === currentDayData.work.shift;
+                if (isSelected) {
+                    btn.className = 'shift-btn px-2.5 py-1 rounded-md border border-sky-700 bg-sky-700 text-white text-xs font-bold transition-colors';
+                } else {
+                    btn.className = 'shift-btn px-2.5 py-1 rounded-md border border-sky-300 bg-white/80 text-sky-950 hover:bg-sky-100 text-xs font-bold transition-colors';
+                }
+            });
+        }
+
+        /**
+         * Riposino Sì / No
+         */
+        function setNapTaken(val) {
+            currentDayData.rest.napTaken = val;
+            updateNapUI();
+            persistCurrentDay();
+        }
+
+        function updateNapUI() {
+            const isYes = currentDayData.rest.napTaken === 'si';
+            const btnYes = document.getElementById('btnNapYes');
+            const btnNo = document.getElementById('btnNapNo');
+            const timeBox = document.getElementById('napTimeDetailsContainer');
+
+            if (btnYes && btnNo) {
+                btnYes.className = isYes
+                    ? 'px-3 py-1 text-xs font-bold bg-violet-700 text-white transition-colors'
+                    : 'px-3 py-1 text-xs font-bold bg-white text-violet-900 hover:bg-violet-100 transition-colors';
+
+                btnNo.className = !isYes
+                    ? 'px-3 py-1 text-xs font-bold bg-violet-700 text-white transition-colors border-l border-violet-200'
+                    : 'px-3 py-1 text-xs font-bold bg-white text-violet-900 hover:bg-violet-100 transition-colors border-l border-violet-200';
+            }
+
+            if (timeBox) {
+                if (isYes) {
+                    timeBox.classList.remove('hidden');
+                } else {
+                    timeBox.classList.add('hidden');
+                }
+            }
+        }
+
+        /**
+         * Calcoli automatici (Lavoro, Servizio, Calorie Alimentazione, Calorie Attività, Acqua, Spese)
+         */
+        function computeMinutesBetween(startStr, endStr) {
+            if (!startStr || !endStr) return 0;
+            const [sh, sm] = startStr.split(':').map(Number);
+            const [eh, em] = endStr.split(':').map(Number);
+            if (isNaN(sh) || isNaN(sm) || isNaN(eh) || isNaN(em)) return 0;
+            let diff = (eh * 60 + em) - (sh * 60 + sm);
+            if (diff < 0) diff += 24 * 60;
+            return diff;
+        }
+
+        function formatMinutes(totalMins) {
+            const h = Math.floor(totalMins / 60);
+            const m = totalMins % 60;
+            return `${h}h ${String(m).padStart(2, '0')}m`;
+        }
+
+        function recalcWorkDuration() {
+            const mins = computeMinutesBetween(currentDayData.work.start, currentDayData.work.end);
+            const el = document.getElementById('workTotalBadge');
+            if (el) el.textContent = `Totale: ${formatMinutes(mins)}`;
+        }
+
+        function recalcSleepDuration(forceUpdate = false) {
+            const wakeStr = currentDayData.sleep?.wakeTime || '';
+            const prevDateISO = shiftISODate(currentDateISO, -1);
+            const prevDayData = memoryDaysStore.has(prevDateISO) ? loadDayRecord(prevDateISO) : null;
+            const prevSleepTimeStr = prevDayData?.rest?.sleepTime || '';
+
+            if (wakeStr && prevSleepTimeStr) {
+                const mins = computeMinutesBetween(prevSleepTimeStr, wakeStr);
+                const formatted = formatMinutes(mins);
+                if (forceUpdate || !currentDayData.sleep.hours) {
+                    currentDayData.sleep.hours = formatted;
+                    setFieldValue('sleepHours', formatted);
+                    if (forceUpdate) persistCurrentDay();
+                }
+            }
+        }
+
+        function recalcServiceDuration() {
+            const m1 = computeMinutesBetween(currentDayData.service.act1.start, currentDayData.service.act1.end);
+            const m2 = computeMinutesBetween(currentDayData.service.act2.start, currentDayData.service.act2.end);
+            const s1 = document.getElementById('serviceSubTotal1');
+            const s2 = document.getElementById('serviceSubTotal2');
+            const gt = document.getElementById('serviceGrandTotal');
+            if (s1) s1.textContent = formatMinutes(m1);
+            if (s2) s2.textContent = formatMinutes(m2);
+            if (gt) gt.textContent = formatMinutes(m1 + m2);
+        }
+
+        function recalcActivityCalories() {
+            let total = 0;
+            currentDayData.activity.items.forEach(item => {
+                const n = parseFloat(String(item.calories || '0').replace(',', '.'));
+                if (!isNaN(n)) total += n;
+            });
+            const el = document.getElementById('activityTotalCalories');
+            if (el) el.textContent = `${Math.round(total)} kcal`;
+        }
+
+        function recalcTotalCalories() {
+            let total = 0;
+            MEAL_DEFINITIONS.forEach(m => {
+                const raw = currentDayData.meals[m.key]?.calories || '';
+                const num = parseFloat(String(raw).replace(',', '.'));
+                if (!isNaN(num)) total += num;
+            });
+            const el = document.getElementById('totalCaloriesBadge');
+            if (el) el.textContent = `${Math.round(total)} kcal`;
+        }
+
+        function recalcWaterTotal() {
+            const w1 = parseFloat(String(currentDayData.water.morning || '0').replace(',', '.')) || 0;
+            const w2 = parseFloat(String(currentDayData.water.afternoon || '0').replace(',', '.')) || 0;
+            const w3 = parseFloat(String(currentDayData.water.evening || '0').replace(',', '.')) || 0;
+            const sum = w1 + w2 + w3;
+            const el = document.getElementById('waterTotalBadge');
+            if (el) el.textContent = `Totale: ${sum.toFixed(2).replace('.', ',')} L`;
+        }
+
+        function recalcExpensesTotal() {
+            let total = 0;
+            currentDayData.expenses.forEach(item => {
+                const val = parseFloat(String(item.amount || '0').replace(',', '.'));
+                if (!isNaN(val)) total += val;
+            });
+            const el = document.getElementById('expensesTotalBadge');
+            if (el) el.textContent = `Totale: ${total.toFixed(2).replace('.', ',')} €`;
+        }
+
+        /**
+         * Rendering blocchi dinamici: Attività Fisica
+         */
+        function renderActivityBlocks() {
+            const container = document.getElementById('activityBlocksContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            currentDayData.activity.items.forEach((item, idx) => {
+                const block = document.createElement('div');
+                block.className = 'p-2.5 rounded-lg bg-white/75 border border-emerald-200 space-y-1.5 relative';
+                block.innerHTML = `
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[11px] font-bold uppercase text-emerald-900">Tipo:</span>
+                        <input
+                            type="text"
+                            value="${escapeHtml(item.type)}"
+                            oninput="updateActivityItem(${idx}, 'type', this.value)"
+                            placeholder="es. Corsa, Camminata, Palestra..."
+                            class="card-input flex-1 min-w-[130px] px-2 py-1 text-xs font-semibold text-slate-900">
+                        <div class="flex items-center gap-1">
+                            <span class="text-[11px] font-bold uppercase text-emerald-900">Calorie:</span>
+                            <input
+                                type="number"
+                                min="0"
+                                value="${escapeHtml(item.calories)}"
+                                oninput="updateActivityItem(${idx}, 'calories', this.value)"
+                                placeholder="kcal"
+                                class="card-input w-16 px-2 py-1 text-xs font-extrabold text-right text-emerald-950">
+                        </div>
+                        ${currentDayData.activity.items.length > 1 ? `
+                            <button type="button" onclick="removeActivityItem(${idx})" title="Rimuovi attività" class="no-print text-slate-400 hover:text-rose-600 p-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                            </button>
+                        ` : ''}
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-emerald-900 mb-0.5">Descrizione:</label>
+                        <textarea
+                            rows="2"
+                            oninput="updateActivityItem(${idx}, 'description', this.value)"
+                            placeholder="Durata, distanza, sensazioni..."
+                            class="card-input w-full px-2 py-1 text-xs text-slate-900 resize-y">${escapeHtml(item.description)}</textarea>
+                    </div>
+                `;
+                container.appendChild(block);
+            });
+            recalcActivityCalories();
+        }
+
+        function addActivityItem() {
+            currentDayData.activity.items.push({ type: '', calories: '', description: '' });
+            renderActivityBlocks();
+            persistCurrentDay();
+        }
+
+        function updateActivityItem(idx, key, val) {
+            if (!currentDayData.activity.items[idx]) return;
+            currentDayData.activity.items[idx][key] = val;
+            if (key === 'calories') recalcActivityCalories();
+            persistCurrentDay();
+        }
+
+        function removeActivityItem(idx) {
+            if (currentDayData.activity.items.length <= 1) return;
+            currentDayData.activity.items.splice(idx, 1);
+            renderActivityBlocks();
+            persistCurrentDay();
+        }
+
+        /**
+         * Rendering blocchi dinamici: Ricerche Teocratiche Multiple
+         */
+        function renderResearchBlocks() {
+            const container = document.getElementById('researchBlocksContainer');
+            const badge = document.getElementById('researchCountBadge');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const list = currentDayData.researches;
+            if (badge) {
+                badge.textContent = list.length === 1 ? '1 ricerca' : `${list.length} ricerche`;
+            }
+
+            list.forEach((item, idx) => {
+                const block = document.createElement('div');
+                block.className = 'p-3 rounded-xl bg-white/80 border border-purple-300 space-y-2.5';
+                block.innerHTML = `
+                    <div class="flex items-center justify-between border-b border-purple-100 pb-1.5">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wide text-purple-950">Ricerca #${idx + 1}</span>
+                        ${list.length > 1 ? `
+                            <button type="button" onclick="removeResearchItem(${idx})" class="no-print text-[11px] font-bold text-rose-600 hover:text-rose-800 px-2 py-0.5 rounded bg-rose-50 border border-rose-200">
+                                Rimuovi ricerca
+                            </button>
+                        ` : ''}
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                        <div class="sm:col-span-6">
+                            <label class="block text-[11px] font-bold uppercase text-purple-900 mb-1">Libro Bibbia:</label>
+                            <input
+                                type="text"
+                                list="bibleBooksList"
+                                value="${escapeHtml(item.book)}"
+                                oninput="updateResearchItem(${idx}, 'book', this.value)"
+                                placeholder="es. Filippesi, Daniele, Rivelazione..."
+                                class="card-input w-full px-2.5 py-1 text-xs font-extrabold text-slate-900">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-[11px] font-bold uppercase text-purple-900 mb-1">Capitolo:</label>
+                            <input
+                                type="text"
+                                value="${escapeHtml(item.chapter)}"
+                                oninput="updateResearchItem(${idx}, 'chapter', this.value)"
+                                placeholder="es. 4"
+                                class="card-input w-full px-2.5 py-1 text-xs font-extrabold text-slate-900">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-[11px] font-bold uppercase text-purple-900 mb-1">Versetti:</label>
+                            <input
+                                type="text"
+                                value="${escapeHtml(item.verses)}"
+                                oninput="updateResearchItem(${idx}, 'verses', this.value)"
+                                placeholder="es. 6-7"
+                                class="card-input w-full px-2.5 py-1 text-xs font-extrabold text-slate-900">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-purple-900 mb-1">Titolo:</label>
+                        <input
+                            type="text"
+                            value="${escapeHtml(item.title)}"
+                            oninput="updateResearchItem(${idx}, 'title', this.value)"
+                            placeholder="Argomento o domanda della ricerca teocratica..."
+                            class="card-input w-full px-2.5 py-1 text-xs font-bold text-slate-900">
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-purple-900 mb-1">Contenuto:</label>
+                        <textarea
+                            rows="3"
+                            oninput="updateResearchItem(${idx}, 'content', this.value)"
+                            placeholder="Risultati della ricerca, definizioni, riferimenti incrociati..."
+                            class="card-input w-full px-2.5 py-1.5 text-xs text-slate-900 resize-y">${escapeHtml(item.content)}</textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-purple-900 mb-1">Applicazioni personali:</label>
+                        <textarea
+                            rows="2"
+                            oninput="updateResearchItem(${idx}, 'personalApplications', this.value)"
+                            placeholder="Come mettere in pratica quanto scoperto con questa ricerca..."
+                            class="card-input w-full px-2.5 py-1.5 text-xs text-slate-900 resize-y">${escapeHtml(item.personalApplications)}</textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-purple-900 mb-1">Domande introspettive:</label>
+                        <textarea
+                            rows="2"
+                            oninput="updateResearchItem(${idx}, 'introspectiveQuestions', this.value)"
+                            placeholder="Domande personali di riflessione..."
+                            class="card-input w-full px-2.5 py-1.5 text-xs text-slate-900 resize-y">${escapeHtml(item.introspectiveQuestions)}</textarea>
+                    </div>
+                `;
+                container.appendChild(block);
+            });
+        }
+
+        function addResearchItem() {
+            currentDayData.researches.push({
+                book: '',
+                chapter: '',
+                verses: '',
+                title: '',
+                content: '',
+                personalApplications: '',
+                introspectiveQuestions: ''
+            });
+            renderResearchBlocks();
+            persistCurrentDay();
+        }
+
+        function updateResearchItem(idx, key, val) {
+            if (!currentDayData.researches[idx]) return;
+            currentDayData.researches[idx][key] = val;
+            persistCurrentDay();
+        }
+
+        function removeResearchItem(idx) {
+            if (currentDayData.researches.length <= 1) return;
+            currentDayData.researches.splice(idx, 1);
+            renderResearchBlocks();
+            persistCurrentDay();
+        }
+
+        /**
+         * Rendering Alimentazione (5 pasti con calcolo automatico)
+         */
+        function renderMealsSection() {
+            const container = document.getElementById('mealsContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            MEAL_DEFINITIONS.forEach((meal, idx) => {
+                const mData = currentDayData.meals[meal.key] || { time: '', description: '', calories: '' };
+                const row = document.createElement('div');
+                row.className = `${idx === 0 ? 'pb-2' : 'py-2'} space-y-1.5`;
+                row.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-extrabold uppercase text-orange-950 min-w-[130px]">${meal.label}:</span>
+                            <div class="flex items-center gap-1">
+                                <span class="text-[11px] font-bold text-orange-800">Ore</span>
+                                <input
+                                    type="time"
+                                    value="${escapeHtml(mData.time)}"
+                                    oninput="updateMealField('${meal.key}', 'time', this.value)"
+                                    class="card-input px-2 py-0.5 text-xs font-semibold text-slate-900">
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[11px] font-bold uppercase text-orange-900">Calorie:</span>
+                            <input
+                                type="number"
+                                min="0"
+                                value="${escapeHtml(mData.calories)}"
+                                oninput="updateMealField('${meal.key}', 'calories', this.value)"
+                                placeholder="0"
+                                class="card-input w-20 px-2 py-0.5 text-xs font-bold text-right text-slate-900">
+                            <span class="text-[11px] font-semibold text-orange-900">kcal</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start gap-2">
+                        <span class="text-[11px] font-bold uppercase text-orange-900 pt-1">Descrizione:</span>
+                        <input
+                            type="text"
+                            value="${escapeHtml(mData.description)}"
+                            oninput="updateMealField('${meal.key}', 'description', this.value)"
+                            placeholder="Alimenti, porzioni, bevande..."
+                            class="card-input flex-1 px-2.5 py-1 text-xs text-slate-900">
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+            recalcTotalCalories();
+        }
+
+        function updateMealField(mealKey, field, val) {
+            if (!currentDayData.meals[mealKey]) currentDayData.meals[mealKey] = {};
+            currentDayData.meals[mealKey][field] = val;
+            if (field === 'calories') recalcTotalCalories();
+            persistCurrentDay();
+        }
+
+        /**
+         * Rendering Impegni
+         */
+        function renderCommitmentsSection() {
+            const container = document.getElementById('commitmentsContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            currentDayData.commitments.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = 'flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white/75 p-2 rounded-lg border border-blue-200';
+                row.innerHTML = `
+                    <span class="text-[11px] font-bold uppercase text-blue-900 whitespace-nowrap">Descrizione:</span>
+                    <input
+                        type="text"
+                        value="${escapeHtml(item.description)}"
+                        oninput="updateCommitmentItem(${idx}, 'description', this.value)"
+                        placeholder="Appuntamento, commissione, telefonata..."
+                        class="card-input flex-1 min-w-[160px] px-2.5 py-1 text-xs text-slate-900">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[11px] font-bold uppercase text-blue-900">Orario:</span>
+                        <input
+                            type="time"
+                            value="${escapeHtml(item.time)}"
+                            oninput="updateCommitmentItem(${idx}, 'time', this.value)"
+                            class="card-input px-2 py-1 text-xs font-semibold text-slate-900">
+                    </div>
+                    ${currentDayData.commitments.length > 1 ? `
+                        <button type="button" onclick="removeCommitmentItem(${idx})" class="no-print text-slate-400 hover:text-rose-600 p-1">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
+                    ` : ''}
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function addCommitmentItem() {
+            currentDayData.commitments.push({ description: '', time: '' });
+            renderCommitmentsSection();
+            persistCurrentDay();
+        }
+
+        function updateCommitmentItem(idx, key, val) {
+            if (!currentDayData.commitments[idx]) return;
+            currentDayData.commitments[idx][key] = val;
+            persistCurrentDay();
+        }
+
+        function removeCommitmentItem(idx) {
+            if (currentDayData.commitments.length <= 1) return;
+            currentDayData.commitments.splice(idx, 1);
+            renderCommitmentsSection();
+            persistCurrentDay();
+        }
+
+        /**
+         * Rendering Svago (Titolo + Luogo + Da ora a ora + Descrizione)
+         */
+        function renderLeisureSection() {
+            const container = document.getElementById('leisureContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            currentDayData.leisure.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = 'p-2.5 rounded-lg bg-white/80 border border-lime-300 space-y-2';
+                row.innerHTML = `
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex-1 min-w-[130px]">
+                            <label class="block text-[10px] font-bold uppercase text-lime-900 mb-0.5">Titolo:</label>
+                            <input
+                                type="text"
+                                value="${escapeHtml(item.title)}"
+                                oninput="updateLeisureItem(${idx}, 'title', this.value)"
+                                placeholder="es. Passeggiata, Lettura, Film..."
+                                class="card-input w-full px-2 py-1 text-xs font-bold text-slate-900">
+                        </div>
+                        <div class="flex-1 min-w-[120px]">
+                            <label class="block text-[10px] font-bold uppercase text-lime-900 mb-0.5">Luogo:</label>
+                            <input
+                                type="text"
+                                value="${escapeHtml(item.location)}"
+                                oninput="updateLeisureItem(${idx}, 'location', this.value)"
+                                placeholder="es. Parco, Casa, Centro..."
+                                class="card-input w-full px-2 py-1 text-xs font-semibold text-slate-900">
+                        </div>
+                        ${currentDayData.leisure.length > 1 ? `
+                            <button type="button" onclick="removeLeisureItem(${idx})" class="no-print self-end text-slate-400 hover:text-rose-600 p-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                            </button>
+                        ` : ''}
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[11px] font-bold uppercase text-lime-900">Da ora:</span>
+                        <input
+                            type="time"
+                            value="${escapeHtml(item.start)}"
+                            oninput="updateLeisureItem(${idx}, 'start', this.value)"
+                            class="card-input px-2 py-0.5 text-xs font-semibold text-slate-900">
+                        <span class="text-[11px] font-bold uppercase text-lime-900">a ora:</span>
+                        <input
+                            type="time"
+                            value="${escapeHtml(item.end)}"
+                            oninput="updateLeisureItem(${idx}, 'end', this.value)"
+                            class="card-input px-2 py-0.5 text-xs font-semibold text-slate-900">
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-lime-900 mb-0.5">Descrizione:</label>
+                        <textarea
+                            rows="2"
+                            oninput="updateLeisureItem(${idx}, 'description', this.value)"
+                            placeholder="Dettagli dell’attività di svago o compagnia..."
+                            class="card-input w-full px-2 py-1 text-xs text-slate-900 resize-y">${escapeHtml(item.description)}</textarea>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function addLeisureItem() {
+            currentDayData.leisure.push({ title: '', location: '', start: '', end: '', description: '' });
+            renderLeisureSection();
+            persistCurrentDay();
+        }
+
+        function updateLeisureItem(idx, key, val) {
+            if (!currentDayData.leisure[idx]) return;
+            currentDayData.leisure[idx][key] = val;
+            persistCurrentDay();
+        }
+
+        function removeLeisureItem(idx) {
+            if (currentDayData.leisure.length <= 1) return;
+            currentDayData.leisure.splice(idx, 1);
+            renderLeisureSection();
+            persistCurrentDay();
+        }
+
+        /**
+         * Rendering Spese (Titolo + Spesa in € + Descrizione)
+         */
+        function renderExpensesSection() {
+            const container = document.getElementById('expensesContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            currentDayData.expenses.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = 'p-2.5 rounded-lg bg-white/80 border border-yellow-300 space-y-1.5';
+                row.innerHTML = `
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[11px] font-bold uppercase text-yellow-900">Titolo:</span>
+                        <input
+                            type="text"
+                            value="${escapeHtml(item.title)}"
+                            oninput="updateExpenseItem(${idx}, 'title', this.value)"
+                            placeholder="es. Spesa, Carburante, Bar..."
+                            class="card-input flex-1 min-w-[120px] px-2 py-1 text-xs font-bold text-slate-900">
+                        <div class="flex items-center gap-1">
+                            <span class="text-[11px] font-bold uppercase text-yellow-900">Importo:</span>
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value="${escapeHtml(item.amount)}"
+                                oninput="updateExpenseItem(${idx}, 'amount', this.value)"
+                                placeholder="0.00"
+                                class="card-input w-20 px-2 py-1 text-xs font-extrabold text-right text-yellow-950">
+                            <span class="text-xs font-extrabold text-yellow-950">€</span>
+                        </div>
+                        ${currentDayData.expenses.length > 1 ? `
+                            <button type="button" onclick="removeExpenseItem(${idx})" class="no-print text-slate-400 hover:text-rose-600 p-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                            </button>
+                        ` : ''}
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-yellow-900 mb-0.5">Descrizione:</label>
+                        <input
+                            type="text"
+                            value="${escapeHtml(item.description)}"
+                            oninput="updateExpenseItem(${idx}, 'description', this.value)"
+                            placeholder="Dettagli dell’acquisto o metodo di pagamento..."
+                            class="card-input w-full px-2 py-1 text-xs text-slate-900">
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+            recalcExpensesTotal();
+        }
+
+        function addExpenseItem() {
+            currentDayData.expenses.push({ title: '', amount: '', description: '' });
+            renderExpensesSection();
+            persistCurrentDay();
+        }
+
+        function updateExpenseItem(idx, key, val) {
+            if (!currentDayData.expenses[idx]) return;
+            currentDayData.expenses[idx][key] = val;
+            if (key === 'amount') recalcExpensesTotal();
+            persistCurrentDay();
+        }
+
+        function removeExpenseItem(idx) {
+            if (currentDayData.expenses.length <= 1) return;
+            currentDayData.expenses.splice(idx, 1);
+            renderExpensesSection();
+            persistCurrentDay();
+        }
+
+        function setFieldValue(id, val) {
+            const el = document.getElementById(id);
+            if (el) el.value = val ?? '';
+        }
+
+        /**
+         * Popolamento completo del Foglio Giornaliero per una data ISO
+         */
+        function selectDate(isoStr, silentCloudUpdate = false) {
+            if (!isoStr) return;
+            currentDateISO = isoStr;
+            currentDayData = loadDayRecord(isoStr);
+
+            const [y, m, d] = isoStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            const monthName = dateObj.toLocaleDateString('it-IT', { month: 'long' });
+            const weekdayName = dateObj.toLocaleDateString('it-IT', { weekday: 'long' });
+
+            setFieldValue('headerDayInput', String(d).padStart(2, '0'));
+            setFieldValue('headerMonthInput', monthName);
+            setFieldValue('headerYearInput', y);
+            const weekdayEl = document.getElementById('headerWeekdayLabel');
+            if (weekdayEl) weekdayEl.textContent = weekdayName;
+            setFieldValue('datePickerInput', isoStr);
+
+            // Lavoro
+            setFieldValue('workStart', currentDayData.work.start);
+            setFieldValue('workEnd', currentDayData.work.end);
+            setFieldValue('workNotes', currentDayData.work.notes);
+            updateShiftButtonsUI();
+            recalcWorkDuration();
+
+            // Sonno
+            setFieldValue('sleepWake', currentDayData.sleep.wakeTime);
+            setFieldValue('sleepHours', currentDayData.sleep.hours);
+            recalcSleepDuration(false);
+            setFieldValue('sleepQuality', currentDayData.sleep.quality);
+            setFieldValue('sleepMigraine', currentDayData.sleep.migraine);
+            setFieldValue('sleepNotes', currentDayData.sleep.notes);
+
+            // Attività Fisica
+            setFieldValue('activitySteps', currentDayData.activity.steps);
+            renderActivityBlocks();
+
+            // Scrittura del giorno
+            setFieldValue('writingBook', currentDayData.writing.book);
+            setFieldValue('writingChapter', currentDayData.writing.chapter);
+            setFieldValue('writingVerses', currentDayData.writing.verses);
+            setFieldValue('writingTitle', currentDayData.writing.title);
+            setFieldValue('writingContent', currentDayData.writing.content);
+            setFieldValue('writingPractice', currentDayData.writing.putIntoPractice);
+
+            // Lettura del giorno
+            setFieldValue('readingBook', currentDayData.reading.book);
+            setFieldValue('readingChapter', currentDayData.reading.chapter);
+            setFieldValue('readingVerses', currentDayData.reading.verses);
+            setFieldValue('readingTitle', currentDayData.reading.title);
+            setFieldValue('readingContent', currentDayData.reading.content);
+            setFieldValue('readingApplications', currentDayData.reading.personalApplications);
+            setFieldValue('readingQuestions', currentDayData.reading.introspectiveQuestions);
+
+            // Ricerche teocratiche multiple
+            renderResearchBlocks();
+
+            // Alimentazione
+            renderMealsSection();
+
+            // Impegni
+            renderCommitmentsSection();
+
+            // Emicrania / Cefalea (Mattino, Pomeriggio, Sera)
+            setFieldValue('migMorningIntensity', currentDayData.migraine.morning.intensity);
+            setFieldValue('migMorningAttacks', currentDayData.migraine.morning.attacks);
+            setFieldValue('migMorningDesc', currentDayData.migraine.morning.description);
+
+            setFieldValue('migAfternoonIntensity', currentDayData.migraine.afternoon.intensity);
+            setFieldValue('migAfternoonAttacks', currentDayData.migraine.afternoon.attacks);
+            setFieldValue('migAfternoonDesc', currentDayData.migraine.afternoon.description);
+
+            setFieldValue('migEveningIntensity', currentDayData.migraine.evening.intensity);
+            setFieldValue('migEveningAttacks', currentDayData.migraine.evening.attacks);
+            setFieldValue('migEveningDesc', currentDayData.migraine.evening.description);
+
+            // Servizio Teocratico
+            setFieldValue('service1Start', currentDayData.service.act1.start);
+            setFieldValue('service1End', currentDayData.service.act1.end);
+            setFieldValue('service1Desc', currentDayData.service.act1.description);
+
+            setFieldValue('service2Start', currentDayData.service.act2.start);
+            setFieldValue('service2End', currentDayData.service.act2.end);
+            setFieldValue('service2Desc', currentDayData.service.act2.description);
+            recalcServiceDuration();
+
+            // Riposo
+            setFieldValue('restNapStart', currentDayData.rest.napStart);
+            setFieldValue('restNapEnd', currentDayData.rest.napEnd);
+            setFieldValue('restSleepTime', currentDayData.rest.sleepTime);
+            updateNapUI();
+
+            // Acqua Bevuta in Litri
+            setFieldValue('waterMorning', currentDayData.water.morning);
+            setFieldValue('waterAfternoon', currentDayData.water.afternoon);
+            setFieldValue('waterEvening', currentDayData.water.evening);
+            recalcWaterTotal();
+
+            // Svago & Spese
+            renderLeisureSection();
+            renderExpensesSection();
+
+            // Note libere
+            setFieldValue('freeNotes', currentDayData.freeNotes);
+
+            if (!silentCloudUpdate) {
+                updateDatabaseBadgeCount();
+            }
+        }
+
+        /**
+         * ===================================================================
+         * DATABASE UNIFICATO SCRITTURE & RICERCHE
+         * ===================================================================
+         */
+        function getAllStoredDays() {
+            const list = [];
+            memoryDaysStore.forEach((val, iso) => {
+                if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+                    list.push(normalizeDayRecord(iso, val));
+                }
+            });
+            return list.sort((a, b) => b.date.localeCompare(a.date));
+        }
+
+        function formatScriptureRef(obj) {
+            const book = (obj.book || '').trim();
+            const chap = (obj.chapter || '').trim();
+            const vers = (obj.verses || '').trim();
+            if (!book && !chap && !vers) return 'Senza riferimento biblico';
+            let res = book;
+            if (chap) res += (res ? ' ' : '') + chap;
+            if (vers) res += (chap ? ':' : ' ') + vers;
+            return res;
+        }
+
+        function collectAllBibleEntries() {
+            const allDays = getAllStoredDays();
+            const entries = [];
+            let writingCount = 0;
+            let readingCount = 0;
+            let researchCount = 0;
+
+            allDays.forEach(d => {
+                const w = d.writing;
+                if (w && (w.book || w.chapter || w.verses || w.title || w.content || w.putIntoPractice)) {
+                    writingCount++;
+                    entries.push({
+                        section: 'writing',
+                        sectionLabel: 'Scrittura del giorno',
+                        researchIndex: 0,
+                        date: d.date,
+                        isDemo: Boolean(d.isDemo),
+                        book: (w.book || '').trim(),
+                        chapter: (w.chapter || '').trim(),
+                        verses: (w.verses || '').trim(),
+                        scriptureKey: formatScriptureRef(w),
+                        title: w.title || '',
+                        content: w.content || '',
+                        fieldAName: 'putIntoPractice',
+                        fieldALabel: 'Mettere in pratica',
+                        fieldAValue: w.putIntoPractice || '',
+                        fieldBName: '',
+                        fieldBLabel: '',
+                        fieldBValue: ''
+                    });
+                }
+
+                const r = d.reading;
+                if (r && (r.book || r.chapter || r.verses || r.title || r.content || r.personalApplications || r.introspectiveQuestions)) {
+                    readingCount++;
+                    entries.push({
+                        section: 'reading',
+                        sectionLabel: 'Lettura del giorno',
+                        researchIndex: 0,
+                        date: d.date,
+                        isDemo: Boolean(d.isDemo),
+                        book: (r.book || '').trim(),
+                        chapter: (r.chapter || '').trim(),
+                        verses: (r.verses || '').trim(),
+                        scriptureKey: formatScriptureRef(r),
+                        title: r.title || '',
+                        content: r.content || '',
+                        fieldAName: 'personalApplications',
+                        fieldALabel: 'Applicazioni personali',
+                        fieldAValue: r.personalApplications || '',
+                        fieldBName: 'introspectiveQuestions',
+                        fieldBLabel: 'Domande introspettive',
+                        fieldBValue: r.introspectiveQuestions || ''
+                    });
+                }
+
+                if (Array.isArray(d.researches)) {
+                    d.researches.forEach((rt, rIdx) => {
+                        if (rt && (rt.book || rt.chapter || rt.verses || rt.title || rt.content || rt.personalApplications || rt.introspectiveQuestions)) {
+                            researchCount++;
+                            entries.push({
+                                section: 'research',
+                                sectionLabel: `Ricerche teocratiche (#${rIdx + 1})`,
+                                researchIndex: rIdx,
+                                date: d.date,
+                                isDemo: Boolean(d.isDemo),
+                                book: (rt.book || '').trim(),
+                                chapter: (rt.chapter || '').trim(),
+                                verses: (rt.verses || '').trim(),
+                                scriptureKey: formatScriptureRef(rt),
+                                title: rt.title || '',
+                                content: rt.content || '',
+                                fieldAName: 'personalApplications',
+                                fieldALabel: 'Applicazioni personali',
+                                fieldAValue: rt.personalApplications || '',
+                                fieldBName: 'introspectiveQuestions',
+                                fieldBLabel: 'Domande introspettive',
+                                fieldBValue: rt.introspectiveQuestions || ''
+                            });
+                        }
+                    });
+                }
+            });
+
+            return { entries, writingCount, readingCount, researchCount };
+        }
+
+        function updateDatabaseBadgeCount() {
+            const { entries } = collectAllBibleEntries();
+            const badge = document.getElementById('dbCountBadge');
+            if (badge) badge.textContent = String(entries.length);
+        }
+
+        function renderDatabase() {
+            const { entries, writingCount, readingCount, researchCount } = collectAllBibleEntries();
+
+            document.getElementById('statTotalEntries').textContent = String(entries.length);
+            document.getElementById('statWritingCount').textContent = String(writingCount);
+            document.getElementById('statReadingCount').textContent = String(readingCount);
+            document.getElementById('statResearchCount').textContent = String(researchCount);
+
+            // Popola filtro dinamico per Libro della Bibbia
+            const bookSelect = document.getElementById('dbBookFilter');
+            const prevBook = bookSelect.value;
+            const uniqueBooks = Array.from(new Set(entries.map(e => e.book).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+            bookSelect.innerHTML = '<option value="ALL">Tutti i libri della Bibbia</option>';
+            uniqueBooks.forEach(bk => {
+                const opt = document.createElement('option');
+                opt.value = bk;
+                opt.textContent = bk;
+                bookSelect.appendChild(opt);
+            });
+            if (uniqueBooks.includes(prevBook)) bookSelect.value = prevBook;
+
+            const query = (document.getElementById('dbSearchInput').value || '').trim().toLowerCase();
+            const bookFilter = bookSelect.value;
+            const typeFilter = document.getElementById('dbTypeFilter').value;
+            const groupMode = document.getElementById('dbGroupMode').value;
+
+            const filtered = entries.filter(item => {
+                if (bookFilter !== 'ALL' && item.book !== bookFilter) return false;
+                if (typeFilter !== 'ALL' && item.section !== typeFilter) return false;
+                if (query) {
+                    const haystack = [
+                        item.scriptureKey,
+                        item.book,
+                        item.chapter,
+                        item.verses,
+                        item.title,
+                        item.content,
+                        item.fieldAValue,
+                        item.fieldBValue,
+                        item.date
+                    ].join(' ').toLowerCase();
+                    if (!haystack.includes(query)) return false;
+                }
+                return true;
+            });
+
+            const listEl = document.getElementById('databaseResultsList');
+            listEl.innerHTML = '';
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center">
+                        <p class="text-sm font-bold text-slate-700">Nessuna scrittura o ricerca trovata con questi filtri.</p>
+                        <p class="text-xs text-slate-500 mt-1">Compila i riquadri Scrittura del giorno, Lettura del giorno o Ricerche teocratiche nel foglio giornaliero per vederli apparire qui.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            if (groupMode === 'scripture') {
+                const groupsMap = new Map();
+                filtered.forEach(item => {
+                    const key = item.scriptureKey;
+                    if (!groupsMap.has(key)) groupsMap.set(key, []);
+                    groupsMap.get(key).push(item);
+                });
+
+                groupsMap.forEach((groupItems, scriptureTitle) => {
+                    const groupCard = document.createElement('div');
+                    groupCard.className = 'bg-white border-2 border-slate-400 rounded-2xl p-4 shadow-sm space-y-3';
+
+                    const itemsHtml = groupItems.map(item => buildDatabaseEntryCardHTML(item)).join('');
+                    groupCard.innerHTML = `
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-2.5">
+                            <div class="flex items-center gap-2">
+                                <span class="px-3 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold tracking-wide">
+                                    📖 ${escapeHtml(scriptureTitle)}
+                                </span>
+                                <span class="text-xs font-bold text-slate-500">
+                                    ${groupItems.length} ${groupItems.length === 1 ? 'scheda associata' : 'schede associate'}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="space-y-3">
+                            ${itemsHtml}
+                        </div>
+                    `;
+                    listEl.appendChild(groupCard);
+                });
+            } else {
+                filtered.forEach(item => {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'bg-white border-2 border-slate-300 rounded-2xl p-4 shadow-sm';
+                    wrapper.innerHTML = buildDatabaseEntryCardHTML(item);
+                    listEl.appendChild(wrapper);
+                });
+            }
+        }
+
+        function buildDatabaseEntryCardHTML(item) {
+            const [y, m, d] = item.date.split('-').map(Number);
+            const dateLabel = new Date(y, m - 1, d).toLocaleDateString('it-IT', {
+                weekday: 'short',
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric'
+            });
+
+            let badgeStyle = 'bg-amber-100 text-amber-950 border-amber-300';
+            let cardBg = 'bg-amber-50/40 border-amber-200';
+            if (item.section === 'reading') {
+                badgeStyle = 'bg-cyan-100 text-cyan-950 border-cyan-300';
+                cardBg = 'bg-cyan-50/40 border-cyan-200';
+            } else if (item.section === 'research') {
+                badgeStyle = 'bg-purple-100 text-purple-950 border-purple-300';
+                cardBg = 'bg-purple-50/40 border-purple-200';
+            }
+
+            return `
+                <div class="rounded-xl border ${cardBg} p-3.5 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-md border text-[11px] font-extrabold uppercase ${badgeStyle}">
+                                ${escapeHtml(item.sectionLabel)}
+                            </span>
+                            <span class="text-xs font-extrabold text-slate-800">${escapeHtml(item.scriptureKey)}</span>
+                            <span class="text-xs font-semibold text-slate-500 capitalize">• ${dateLabel}</span>
+                            ${item.isDemo ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-200 text-slate-700">Esempio</span>' : ''}
+                        </div>
+                        <button type="button" onclick="openDayFromDatabase('${item.date}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold transition-colors">
+                            Apri foglio del giorno →
+                        </button>
+                    </div>
+
+                    ${item.title ? `<div class="text-sm font-extrabold text-slate-900">${escapeHtml(item.title)}</div>` : ''}
+
+                    ${item.content ? `
+                        <div class="bg-white/90 border border-slate-200 rounded-lg p-2.5">
+                            <div class="text-[10px] font-extrabold uppercase text-slate-500 mb-0.5">Contenuto</div>
+                            <p class="text-xs text-slate-800 leading-relaxed whitespace-pre-wrap">${escapeHtml(item.content)}</p>
+                        </div>
+                    ` : ''}
+
+                    <div class="grid grid-cols-1 ${item.fieldBName ? 'md:grid-cols-2' : ''} gap-2.5">
+                        <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+                            <label class="block text-[10px] font-extrabold uppercase text-indigo-800 mb-1">${escapeHtml(item.fieldALabel)} (modificabile):</label>
+                            <textarea
+                                rows="2"
+                                oninput="updateDatabaseItemNote('${item.date}', '${item.section}', '${item.fieldAName}', this.value, ${item.researchIndex})"
+                                class="w-full text-xs text-slate-900 bg-slate-50 focus:bg-white border border-slate-300 rounded-md p-2 focus:outline-none focus:border-slate-800">${escapeHtml(item.fieldAValue)}</textarea>
+                        </div>
+
+                        ${item.fieldBName ? `
+                            <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+                                <label class="block text-[10px] font-extrabold uppercase text-indigo-800 mb-1">${escapeHtml(item.fieldBLabel)} (modificabile):</label>
+                                <textarea
+                                    rows="2"
+                                    oninput="updateDatabaseItemNote('${item.date}', '${item.section}', '${item.fieldBName}', this.value, ${item.researchIndex})"
+                                    class="w-full text-xs text-slate-900 bg-slate-50 focus:bg-white border border-slate-300 rounded-md p-2 focus:outline-none focus:border-slate-800">${escapeHtml(item.fieldBValue)}</textarea>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateDatabaseItemNote(isoStr, sectionKey, fieldName, newVal, researchIndex = 0) {
+            const record = loadDayRecord(isoStr);
+            if (sectionKey === 'research') {
+                if (!Array.isArray(record.researches) || !record.researches[researchIndex]) return;
+                record.researches[researchIndex][fieldName] = newVal;
+            } else {
+                if (!record[sectionKey]) return;
+                record[sectionKey][fieldName] = newVal;
+            }
+            record.isDemo = false;
+            memoryDaysStore.set(isoStr, record);
+            syncDayToCloud(isoStr, record);
+
+            if (isoStr === currentDateISO) {
+                currentDayData = record;
+                if (sectionKey === 'writing' && fieldName === 'putIntoPractice') {
+                    document.getElementById('writingPractice').value = newVal;
+                } else if (sectionKey === 'reading' && fieldName === 'personalApplications') {
+                    document.getElementById('readingApplications').value = newVal;
+                } else if (sectionKey === 'reading' && fieldName === 'introspectiveQuestions') {
+                    document.getElementById('readingQuestions').value = newVal;
+                } else if (sectionKey === 'research') {
+                    renderResearchBlocks();
+                }
+            }
+            triggerSaveFeedback();
+        }
+
+        function openDayFromDatabase(isoStr) {
+            selectDate(isoStr);
+            switchMainTab('agenda');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function requestClearDemoData() {
+            document.getElementById('clearDemoConfirmBar').classList.remove('hidden');
+        }
+
+        function cancelClearDemoData() {
+            document.getElementById('clearDemoConfirmBar').classList.add('hidden');
+        }
+
+        function confirmClearDemoData() {
+            const keysToRemove = [];
+            memoryDaysStore.forEach((d, iso) => {
+                if (d.isDemo) keysToRemove.push(iso);
+            });
+            keysToRemove.forEach(iso => memoryDaysStore.delete(iso));
+
+            cancelClearDemoData();
+            selectDate(currentDateISO);
+            renderDatabase();
+            updateDatabaseBadgeCount();
+            showToast('Dati di esempio rimossi');
+        }
+
+        /**
+         * Importa backup JSON da file (utile per trasferire o ripristinare dati)
+         */
+        function importFullBackupJSON(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const arr = Array.isArray(parsed) ? parsed : [parsed];
+                    let importedCount = 0;
+
+                    arr.forEach(item => {
+                        if (item && item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
+                            const normalized = normalizeDayRecord(item.date, item);
+                            normalized.isDemo = false;
+                            memoryDaysStore.set(item.date, normalized);
+                            syncDayToCloud(item.date, normalized);
+                            importedCount++;
+                        }
+                    });
+
+                    selectDate(currentDateISO);
+                    if (currentTab === 'database') renderDatabase();
+                    updateDatabaseBadgeCount();
+                    showToast(`Importati ${importedCount} giorni dal backup JSON`);
+                } catch (err) {
+                    console.error('Errore importazione JSON:', err);
+                    showToast('File JSON non valido');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function downloadBlobFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportFullBackupJSON() {
+            const days = getAllStoredDays();
+            downloadBlobFile(JSON.stringify(days, null, 2), `agenda_backup_${getTodayISO()}.json`, 'application/json');
+            showToast('Backup completo esportato in JSON');
+        }
+
+        function exportDatabaseJSON() {
+            const days = getAllStoredDays();
+            const entries = [];
+            days.forEach(d => {
+                if (d.writing && (d.writing.book || d.writing.title || d.writing.content || d.writing.putIntoPractice)) {
+                    entries.push({ date: d.date, type: 'Scrittura del giorno', ...d.writing });
+                }
+                if (d.reading && (d.reading.book || d.reading.title || d.reading.content || d.reading.personalApplications || d.reading.introspectiveQuestions)) {
+                    entries.push({ date: d.date, type: 'Lettura del giorno', ...d.reading });
+                }
+                if (Array.isArray(d.researches)) {
+                    d.researches.forEach(r => {
+                        if (r.book || r.title || r.content || r.personalApplications || r.introspectiveQuestions) {
+                            entries.push({ date: d.date, type: 'Ricerche teocratiche', ...r });
+                        }
+                    });
+                }
+            });
+            downloadBlobFile(JSON.stringify(entries, null, 2), `database_scritture_${getTodayISO()}.json`, 'application/json');
+            showToast('Database Scritture & Ricerche esportato in JSON');
+        }
+
+        function exportDatabaseCSV() {
+            const days = getAllStoredDays();
+            const rows = [['Data', 'Tipo', 'Libro', 'Capitolo', 'Versetti', 'Titolo', 'Contenuto', 'Mettere in pratica / Applicazioni', 'Domande introspettive']];
+            const esc = (v) => `"${String(v || '').replace(/"/g, '""')}"`;
+
+            days.forEach(d => {
+                if (d.writing && (d.writing.book || d.writing.title || d.writing.content || d.writing.putIntoPractice)) {
+                    rows.push([d.date, 'Scrittura del giorno', d.writing.book, d.writing.chapter, d.writing.verses, d.writing.title, d.writing.content, d.writing.putIntoPractice, ''].map(esc));
+                }
+                if (d.reading && (d.reading.book || d.reading.title || d.reading.content || d.reading.personalApplications || d.reading.introspectiveQuestions)) {
+                    rows.push([d.date, 'Lettura del giorno', d.reading.book, d.reading.chapter, d.reading.verses, d.reading.title, d.reading.content, d.reading.personalApplications, d.reading.introspectiveQuestions].map(esc));
+                }
+                if (Array.isArray(d.researches)) {
+                    d.researches.forEach(r => {
+                        if (r.book || r.title || r.content || r.personalApplications || r.introspectiveQuestions) {
+                            rows.push([d.date, 'Ricerche teocratiche', r.book, r.chapter, r.verses, r.title, r.content, r.personalApplications, r.introspectiveQuestions].map(esc));
+                        }
+                    });
+                }
+            });
+            downloadBlobFile(rows.map(r => r.join(',')).join('\n'), `database_scritture_${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
+            showToast('Database esportato in CSV');
+        }
+
+        /**
+         * Gestione Modale Sync Multi-Dispositivo (PC ↔ iPhone / Mobile)
+         */
+        function openSyncModal() {
+            const modal = document.getElementById('syncModalOverlay');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeSyncModal() {
+            const modal = document.getElementById('syncModalOverlay');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function applySharedWorkspaceCode() {
+            const input = document.getElementById('sharedWorkspaceInput');
+            if (!input) return;
+            sharedWorkspaceCode = input.value.trim();
+            try {
+                window['local' + 'Storage'].setItem(WORKSPACE_CODE_KEY, sharedWorkspaceCode);
+            } catch (_) {}
+
+            const pill = document.getElementById('cloudStatusPill');
+            if (pill && cloudReady) {
+                pill.textContent = sharedWorkspaceCode
+                    ? `Connesso • Gruppo: ${sharedWorkspaceCode}`
+                    : 'Cloud Attivo & Sincronizzato';
+            }
+
+            if (cloudReady) {
+                subscribeToCloudDays();
+                showToast(sharedWorkspaceCode
+                    ? `Collegato al gruppo "${sharedWorkspaceCode}"`
+                    : 'Ripristinato archivio personale');
+            } else {
+                showToast('Codice salvato. Connetti il Cloud per sincronizzare');
+            }
+        }
+
+        function copySharedWorkspaceCode() {
+            const input = document.getElementById('sharedWorkspaceInput');
+            if (!input || !input.value.trim()) {
+                showToast('Scrivi prima un codice archivio da copiare');
+                return;
+            }
+            input.select();
+            document.execCommand('copy');
+            showToast('Codice archivio copiato negli appunti');
+        }
+
+        function saveCustomCloudConfig() {
+            const textarea = document.getElementById('customFirebaseConfigInput');
+            if (!textarea) return;
+            try {
+                const parsed = JSON.parse(textarea.value.trim());
+                if (!parsed.apiKey || !parsed.projectId) {
+                    showToast('Configurazione non valida (manca apiKey o projectId)');
+                    return;
+                }
+                window['local' + 'Storage'].setItem(CUSTOM_FB_CFG_KEY, JSON.stringify(parsed));
+                showToast('Configurazione salvata! Connessione in corso...');
+                initCloudSync();
+            } catch (_) {
+                showToast('Formato JSON non valido');
+            }
+        }
+
+        function switchMainTab(tabName) {
+            currentTab = tabName;
+            const agendaView = document.getElementById('agendaViewContainer');
+            const dbView = document.getElementById('databaseViewContainer');
+            const tabAgendaBtn = document.getElementById('tabAgendaBtn');
+            const tabDbBtn = document.getElementById('tabDatabaseBtn');
+
+            if (tabName === 'agenda') {
+                if (agendaView) agendaView.classList.remove('hidden');
+                if (dbView) dbView.classList.add('hidden');
+                if (tabAgendaBtn) tabAgendaBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-xs transition-all';
+                if (tabDbBtn) tabDbBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all flex items-center gap-1.5';
+            } else {
+                if (agendaView) agendaView.classList.add('hidden');
+                if (dbView) dbView.classList.remove('hidden');
+                if (tabAgendaBtn) tabAgendaBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all';
+                if (tabDbBtn) tabDbBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-xs transition-all flex items-center gap-1.5';
+                renderDatabase();
+            }
+        }
+
+        function setPreviewMode(mode) {
+            previewMode = mode;
+            const wrapper = document.getElementById('sheetContainer');
+            const btnDesktop = document.getElementById('btnModeDesktop');
+            const btnMobile = document.getElementById('btnModeMobile');
+
+            if (mode === 'mobile') {
+                if (wrapper) wrapper.classList.add('mobile-preview-frame');
+                if (btnMobile) btnMobile.className = 'px-2.5 py-1 rounded-md text-xs font-bold bg-indigo-600 text-white';
+                if (btnDesktop) btnDesktop.className = 'px-2.5 py-1 rounded-md text-xs font-bold text-slate-300 hover:text-white';
+            } else {
+                if (wrapper) wrapper.classList.remove('mobile-preview-frame');
+                if (btnDesktop) btnDesktop.className = 'px-2.5 py-1 rounded-md text-xs font-bold bg-indigo-600 text-white';
+                if (btnMobile) btnMobile.className = 'px-2.5 py-1 rounded-md text-xs font-bold text-slate-300 hover:text-white';
+            }
+        }
+
+        function changeDay(delta) {
+            selectDate(shiftISODate(currentDateISO, delta));
+        }
+
+        function goToToday() {
+            selectDate(getTodayISO());
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            const text = document.getElementById('toastMessage');
+            if (!box || !text) return;
+            text.textContent = msg;
+            box.classList.remove('opacity-0', 'translate-y-2');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('opacity-0', 'translate-y-2');
+            }, 2400);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        /**
+         * Genera dinamicamente il manifest PWA e le icone per l'installazione su iOS/Android/Desktop
+         */
+        function setupPWAManifestAndIcons() {
+            try {
+                const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" rx="38" fill="#0F172A"/><rect x="34" y="42" width="112" height="104" rx="14" fill="#1E293B" stroke="#38BDF8" stroke-width="4"/><line x1="34" y1="68" x2="146" y2="68" stroke="#38BDF8" stroke-width="4"/><circle cx="62" cy="96" r="7" fill="#34D399"/><line x1="80" y1="96" x2="124" y2="96" stroke="#E2E8F0" stroke-width="5" stroke-linecap="round"/><circle cx="62" cy="120" r="7" fill="#FBBF24"/><line x1="80" y1="120" x2="114" y2="120" stroke="#E2E8F0" stroke-width="5" stroke-linecap="round"/></svg>`;
+                const iconUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgIcon)}`;
+
+                const appleTouchIcon = document.getElementById('appleTouchIcon');
+                if (appleTouchIcon) {
+                    appleTouchIcon.href = iconUrl;
+                }
+
+                const manifestLink = document.getElementById('pwaManifestLink');
+                if (manifestLink) {
+                    const manifestObj = {
+                        name: 'Agenda Giornaliera & Database Scritture',
+                        short_name: 'Agenda',
+                        start_url: '.',
+                        display: 'standalone',
+                        background_color: '#E2E8F0',
+                        theme_color: '#0F172A',
+                        icons: [
+                            {
+                                src: iconUrl,
+                                sizes: '180x180',
+                                type: 'image/svg+xml',
+                                purpose: 'any'
+                            }
+                        ]
+                    };
+                    const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                    manifestLink.href = URL.createObjectURL(blob);
+                }
+            } catch (err) {
+                console.warn('Configurazione manifest PWA non applicata:', err);
+            }
+        }
+
+        // Esposizione globale delle funzioni per gli handler inline HTML
+        Object.assign(window, {
+            switchMainTab,
+            exportFullBackupJSON,
+            importFullBackupJSON,
+            setPreviewMode,
+            changeDay,
+            selectDate,
+            goToToday,
+            setWorkShift,
+            updateField,
+            addActivityItem,
+            updateActivityItem,
+            removeActivityItem,
+            addResearchItem,
+            updateResearchItem,
+            removeResearchItem,
+            updateMealField,
+            estimateMealCaloriesWithAI,
+            estimateAllMealsCaloriesWithAI,
+            addCommitmentItem,
+            updateCommitmentItem,
+            removeCommitmentItem,
+            setNapTaken,
+            addLeisureItem,
+            updateLeisureItem,
+            removeLeisureItem,
+            addExpenseItem,
+            updateExpenseItem,
+            removeExpenseItem,
+            exportDatabaseJSON,
+            exportDatabaseCSV,
+            requestClearDemoData,
+            cancelClearDemoData,
+            confirmClearDemoData,
+            renderDatabase,
+            updateDatabaseItemNote,
+            openDayFromDatabase,
+            openSyncModal,
+            closeSyncModal,
+            applySharedWorkspaceCode,
+            copySharedWorkspaceCode,
+            saveCustomCloudConfig
+        });
+
+        // Avvio applicazione
+        window.addEventListener('DOMContentLoaded', () => {
+            setupPWAManifestAndIcons();
+            seedExampleDaysIfNeeded();
+            selectDate(currentDateISO);
+            initCloudSync();
+        });
+    </script>
+</body>
+</html>

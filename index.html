@@ -849,7 +849,7 @@
             </p>
             <div>
                 <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Codice Archivio Condiviso</label>
-                <input type="text" id="workspace-code-input" placeholder="Es. agenda-personale-2026"
+                <input type="text" id="workspace-code-input" placeholder="Es. MattiaBertodo2027"
                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-slate-50">
             </div>
             <div class="flex items-center justify-end gap-2 pt-2">
@@ -873,6 +873,16 @@
 
         const LOCAL_STORAGE_KEY = 'agenda_personale_v4_exact_layout';
         const WORKSPACE_STORAGE_KEY = 'agenda_personale_workspace_code';
+        const DEFAULT_WORKSPACE_CODE = 'MattiaBertodo2027';
+
+        const FALLBACK_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyCtpRdF0wjtDE1kmCFn0IzJcgYyaFHe3dY",
+            authDomain: "agenda-mattia.firebaseapp.com",
+            projectId: "agenda-mattia",
+            storageBucket: "agenda-mattia.firebasestorage.app",
+            messagingSenderId: "560510361512",
+            appId: "1:560510361512:web:6d4c95c7f8e52750fb079d"
+        }; //[cite: 2]
 
         const MEAL_DEFINITIONS = [
             { key: 'colazione', label: 'COLAZIONE' },
@@ -1067,6 +1077,15 @@
         // =========================================================
         // PERSISTENZA LOCALE + FIRESTORE CLOUD
         // =========================================================
+        function getActiveWorkspaceCode() {
+            const saved = localStorage.getItem(WORKSPACE_STORAGE_KEY);
+            if (saved === null) {
+                localStorage.setItem(WORKSPACE_STORAGE_KEY, DEFAULT_WORKSPACE_CODE);
+                return DEFAULT_WORKSPACE_CODE;
+            }
+            return saved.trim();
+        }
+
         function loadFromLocalStorage() {
             try {
                 const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -1106,11 +1125,14 @@
 
         async function initCloudSync() {
             try {
-                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                    updateSyncStatus('Locale (Pronto)', true);
-                    return;
+                getActiveWorkspaceCode();
+                let firebaseConfig = FALLBACK_FIREBASE_CONFIG;
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    firebaseConfig = typeof __firebase_config === 'string'
+                        ? JSON.parse(__firebase_config)
+                        : __firebase_config;
                 }
-                const firebaseConfig = JSON.parse(__firebase_config);
+
                 const app = initializeApp(firebaseConfig);
                 auth = getAuth(app);
                 db = getFirestore(app);
@@ -1129,8 +1151,10 @@
 
         function getWorkspaceDocRef() {
             if (!db || !currentUser) return null;
-            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-            const customCode = (localStorage.getItem(WORKSPACE_STORAGE_KEY) || '').trim();
+            const appId = typeof __app_id !== 'undefined' && __app_id
+                ? __app_id
+                : (FALLBACK_FIREBASE_CONFIG.appId || 'agenda-mattia');
+            const customCode = getActiveWorkspaceCode();
             if (customCode) {
                 const safeCode = customCode.replace(/[^a-zA-Z0-9_-]/g, '_');
                 return doc(db, 'artifacts', appId, 'public', 'data', 'agendas_v4', safeCode);
@@ -1890,325 +1914,4 @@
                                 class="text-xs font-extrabold text-blue-700 hover:underline">
                                 Apri ${formatDisplayDate(c.date)} →
                             </button>
-                        ` : `<span class="text-[11px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md">Da programmare</span>`}
-                    </div>
-                </div>
-            `;
-        }
-
-        function toggleCommitmentDone(id, checked) {
-            const item = appState.commitments.find(c => c.id === id);
-            if (!item) return;
-            item.completed = Boolean(checked);
-            renderCommitmentsPage();
-            renderDailyCommitmentsList();
-            scheduleSave();
-            showToast(item.completed ? 'Impegno spostato in "Già avvenuti"' : 'Impegno riportato in "Ancora da fare"');
-        }
-
-        function updateCommitmentById(id, key, value) {
-            const item = appState.commitments.find(c => c.id === id);
-            if (!item) return;
-            item[key] = value;
-            scheduleSave();
-        }
-
-        function scheduleCommitmentToDay(id) {
-            const item = appState.commitments.find(c => c.id === id);
-            if (!item) return;
-            const dVal = document.getElementById(`sched-date-${id}`)?.value || '';
-            const tVal = document.getElementById(`sched-time-${id}`)?.value || '';
-            if (!dVal) {
-                showToast('Seleziona una data per pianificare l\'impegno');
-                return;
-            }
-            item.date = dVal;
-            item.time = tVal;
-            renderCommitmentsPage();
-            renderDailyCommitmentsList();
-            scheduleSave();
-            showToast(`Impegno associato al ${formatDisplayDate(dVal)}`);
-        }
-
-        function openCommitmentDay(isoDate) {
-            if (!isoDate) return;
-            currentDateISO = isoDate;
-            switchMainTab('daily');
-            renderDailySheet();
-        }
-
-        function deleteCommitmentById(id) {
-            appState.commitments = appState.commitments.filter(c => c.id !== id);
-            renderCommitmentsPage();
-            renderDailyCommitmentsList();
-            scheduleSave();
-        }
-
-        // =========================================================
-        // SCHEDA 3: DATABASE SCRITTURE & RICERCHE (SINCRONIZZATO DAI GIORNI)
-        // =========================================================
-        function collectAllSpiritualEntries() {
-            const entries = [];
-            const sortedDates = Object.keys(appState.days).sort((a, b) => b.localeCompare(a));
-
-            sortedDates.forEach(dateISO => {
-                const d = appState.days[dateISO];
-                if (!d) return;
-
-                // 1. Scrittura del giorno
-                if ((d.scriptureBook || '').trim() || (d.scriptureTitle || '').trim() || (d.scriptureContent || '').trim()) {
-                    entries.push({
-                        type: 'scripture',
-                        badge: 'Scrittura del Giorno',
-                        color: 'amber',
-                        date: dateISO,
-                        ref: [d.scriptureBook, d.scriptureChapter ? `${d.scriptureChapter}:${d.scriptureVerses || ''}` : ''].filter(Boolean).join(' '),
-                        title: d.scriptureTitle || '',
-                        content: d.scriptureContent || '',
-                        extra: d.scripturePractice ? `Mettere in pratica: ${d.scripturePractice}` : ''
-                    });
-                }
-
-                // 2. Lettura del giorno
-                if ((d.readingBook || '').trim() || (d.readingTitle || '').trim() || (d.readingContent || '').trim()) {
-                    entries.push({
-                        type: 'reading',
-                        badge: 'Lettura del Giorno',
-                        color: 'cyan',
-                        date: dateISO,
-                        ref: [d.readingBook, d.readingChapter ? `${d.readingChapter}:${d.readingVerses || ''}` : ''].filter(Boolean).join(' '),
-                        title: d.readingTitle || '',
-                        content: d.readingContent || '',
-                        extra: [d.readingApplications, d.readingQuestions].filter(Boolean).join(' • ')
-                    });
-                }
-
-                // 3. Ricerche teocratiche
-                (d.researches || []).forEach((res, idx) => {
-                    if ((res.book || '').trim() || (res.title || '').trim() || (res.content || '').trim()) {
-                        entries.push({
-                            type: 'research',
-                            badge: `Ricerca Teocratica #${idx + 1}`,
-                            color: 'purple',
-                            date: dateISO,
-                            ref: [res.book, res.chapter ? `${res.chapter}:${res.verses || ''}` : ''].filter(Boolean).join(' '),
-                            title: res.title || '',
-                            content: res.content || '',
-                            extra: [res.applications, res.questions].filter(Boolean).join(' • ')
-                        });
-                    }
-                });
-            });
-
-            return entries;
-        }
-
-        function renderDatabaseList() {
-            const container = document.getElementById('database-entries-list');
-            const query = (document.getElementById('db-search-input')?.value || '').toLowerCase().trim();
-            const typeFilter = document.getElementById('db-type-filter')?.value || 'all';
-            if (!container) return;
-
-            const all = collectAllSpiritualEntries();
-            const filtered = all.filter(item => {
-                if (typeFilter !== 'all' && item.type !== typeFilter) return false;
-                if (!query) return true;
-                return [item.ref, item.title, item.content, item.extra, item.date].join(' ').toLowerCase().includes(query);
-            });
-
-            if (filtered.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-400 italic">Nessuna scrittura, lettura o ricerca trovata. Compila le relative sezioni nel Foglio Giornaliero per vederle apparire automaticamente qui.</p>`;
-                return;
-            }
-
-            container.innerHTML = filtered.map(item => `
-                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="px-2.5 py-0.5 rounded-lg bg-slate-800 text-white text-xs font-bold">${formatDisplayDate(item.date)}</span>
-                            <span class="px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-900 text-xs font-extrabold">${item.badge}</span>
-                            ${item.ref ? `<span class="text-sm font-extrabold text-slate-900">${escapeHtml(item.ref)}</span>` : ''}
-                        </div>
-                        <button type="button" onclick="openCommitmentDay('${item.date}')"
-                            class="text-xs font-bold text-indigo-600 hover:underline">Apri giorno →</button>
-                    </div>
-                    ${item.title ? `<p class="text-sm font-bold text-slate-800">${escapeHtml(item.title)}</p>` : ''}
-                    ${item.content ? `<p class="text-xs sm:text-sm text-slate-700 whitespace-pre-line">${escapeHtml(item.content)}</p>` : ''}
-                    ${item.extra ? `<p class="text-xs text-slate-500 italic">${escapeHtml(item.extra)}</p>` : ''}
-                </div>
-            `).join('');
-        }
-
-        // =========================================================
-        // NAVIGAZIONE E BADGE
-        // =========================================================
-        function switchMainTab(tabName) {
-            ['daily', 'commitments', 'database'].forEach(v => {
-                const viewEl = document.getElementById(`view-${v}`);
-                const btnEl = document.getElementById(`tab-btn-${v}`);
-                if (viewEl) viewEl.classList.toggle('hidden', v !== tabName);
-                if (btnEl) {
-                    btnEl.className = v === tabName
-                        ? 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm transition flex items-center gap-2'
-                        : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition flex items-center gap-2';
-                }
-            });
-
-            if (tabName === 'commitments') renderCommitmentsPage();
-            if (tabName === 'database') renderDatabaseList();
-        }
-
-        function changeDay(offsetDays) {
-            const [y, m, d] = currentDateISO.split('-').map(Number);
-            const dt = new Date(y, m - 1, d);
-            dt.setDate(dt.getDate() + offsetDays);
-            currentDateISO = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-            renderDailySheet();
-        }
-
-        function onManualDMYChange() {
-            const d = parseInt(document.getElementById('date-day').value, 10) || 1;
-            const m = parseInt(document.getElementById('date-month').value, 10) || 1;
-            const y = parseInt(document.getElementById('date-year').value, 10) || new Date().getFullYear();
-            const dt = new Date(y, m - 1, d);
-            currentDateISO = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-            renderDailySheet();
-        }
-
-        function onNativeDateChange(val) {
-            if (!val) return;
-            currentDateISO = val;
-            renderDailySheet();
-        }
-
-        function goToToday() {
-            currentDateISO = getTodayISO();
-            renderDailySheet();
-        }
-
-        function updateAllBadges() {
-            const pendingCount = appState.commitments.filter(c => !c.completed).length;
-            const dbCount = collectAllSpiritualEntries().length;
-            const cBadge = document.getElementById('badge-commitments-count');
-            const dBadge = document.getElementById('badge-db-count');
-            if (cBadge) cBadge.textContent = pendingCount;
-            if (dBadge) dBadge.textContent = dbCount;
-        }
-
-        // =========================================================
-        // MODALE CLOUD / IMPORT / EXPORT JSON
-        // =========================================================
-        function openCloudModal() {
-            const input = document.getElementById('workspace-code-input');
-            if (input) input.value = localStorage.getItem(WORKSPACE_STORAGE_KEY) || '';
-            document.getElementById('cloud-modal')?.classList.remove('hidden');
-        }
-
-        function closeCloudModal() {
-            document.getElementById('cloud-modal')?.classList.add('hidden');
-        }
-
-        function saveWorkspaceCode() {
-            const code = (document.getElementById('workspace-code-input')?.value || '').trim();
-            localStorage.setItem(WORKSPACE_STORAGE_KEY, code);
-            closeCloudModal();
-            subscribeToWorkspace();
-            pushToCloud();
-            showToast(code ? `Codice "${code}" attivato` : 'Sincronizzazione account ripristinata');
-        }
-
-        function exportAllDataJSON() {
-            const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `agenda_personale_${currentDateISO}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('Backup JSON scaricato');
-        }
-
-        function triggerImportJSON() {
-            document.getElementById('json-import-input')?.click();
-        }
-
-        function handleImportJSONFile(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                try {
-                    const imported = JSON.parse(e.target.result);
-                    appState.days = imported.days || {};
-                    appState.commitments = Array.isArray(imported.commitments) ? imported.commitments : [];
-                    renderDailySheet();
-                    renderCommitmentsPage();
-                    renderDatabaseList();
-                    scheduleSave();
-                    showToast('Dati importati con successo');
-                } catch (err) {
-                    showToast('File JSON non valido');
-                }
-            };
-            reader.readAsText(file);
-            event.target.value = '';
-        }
-
-        function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
-        }
-
-        Object.assign(window, {
-            switchMainTab,
-            openCloudModal,
-            closeCloudModal,
-            saveWorkspaceCode,
-            exportAllDataJSON,
-            triggerImportJSON,
-            handleImportJSONFile,
-            changeDay,
-            onManualDMYChange,
-            onNativeDateChange,
-            goToToday,
-            setWorkShift,
-            setNapChoice,
-            updateDayField,
-            addActivityItem,
-            updateActivityItem,
-            removeActivityItem,
-            addResearchItem,
-            updateResearchItem,
-            removeResearchItem,
-            updateFixedMeal,
-            addDailyCommitment,
-            addLeisureItem,
-            updateLeisureItem,
-            removeLeisureItem,
-            addExpenseItem,
-            updateExpenseItem,
-            removeExpenseItem,
-            createMasterCommitment,
-            toggleCommitmentDone,
-            updateCommitmentById,
-            scheduleCommitmentToDay,
-            openCommitmentDay,
-            deleteCommitmentById,
-            renderDatabaseList
-        });
-
-        window.addEventListener('DOMContentLoaded', () => {
-            setupPWAManifestAndIcons();
-            loadFromLocalStorage();
-            renderDailySheet();
-            renderCommitmentsPage();
-            renderDatabaseList();
-            updateAllBadges();
-            initCloudSync();
-        });
-    </script>
-</body>
-</html>
+                        ` : `<span class="text-[11px]
